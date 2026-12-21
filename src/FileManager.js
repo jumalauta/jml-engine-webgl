@@ -114,6 +114,9 @@ FileManager.prototype.loadJavaScriptFile = async function (filePath) {
 
     try {
       const response = await fetch(`${path}?t=${cacheBuster}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
       const sourceCode = await response.text();
 
       const transformedCode = this._transformJavaScriptCode(sourceCode);
