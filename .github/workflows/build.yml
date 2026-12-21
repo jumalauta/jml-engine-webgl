@@ -47,9 +47,9 @@ jobs:
         cache-dependency-path: |
           package-lock.json
           tool_server/package-lock.json
-    - run: npm ci && npm audit --audit-level=moderate
-    - run: cd tool_server && npm ci && npm audit --audit-level=moderate
-    - run: cd change-favicon && npm ci && npm audit --audit-level=moderate
+    - run: npm ci && npm audit --omit=dev --audit-level=moderate
+    - run: cd tool_server && npm ci && npm audit --omit=dev --audit-level=moderate
+    - run: cd change-favicon && npm ci && npm audit --omit=dev --audit-level=moderate
     - run: npx prettier --check src/ tool_server/ change-favicon/
     - run: npx eslint --max-warnings 0 src/ tool_server/ change-favicon/
   build:

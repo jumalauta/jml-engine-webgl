@@ -29,7 +29,7 @@
   "author": "",
   "license": "Zlib",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "@tonejs/midi": "^2.0.28",
