@@ -18,7 +18,7 @@ jobs:
       contents: read
     strategy:
       matrix:
-        node-version: [20.x, 22.x, 24.x]
+        node-version: [22.x, 24.x, 26.x]
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
     steps:
     - uses: actions/checkout@v6
@@ -77,15 +77,18 @@ jobs:
         path: 'release-node/'
     - run: zip -r release-node.zip release-node
       if: github.event_name == 'release'
-    - name: Build Windows Release
-      run: ./release-windows.sh
-    - name: Upload Windows Release
+    # Windows, Linux and macOS apps with WebDemoRune, without demo data
+    - name: Build Native Releases
+      run: ./release-rune.sh
+    - name: Upload Native Releases
       uses: actions/upload-artifact@v7
       if: github.event_name != 'release'
       with:
-        name: release-windows
-        path: 'dist/release-windows/'
-    - run: cd dist && zip -r ../release-windows.zip release-windows
+        name: release-rune
+        path: |
+          dist/release-rune/
+          !dist/release-rune/*.zip
+    - run: for p in windows linux macos; do cp "dist/release-rune/$p.zip" "release-rune-$p.zip"; done
       if: github.event_name == 'release'
     - name: Upload Release Asset
       uses: softprops/action-gh-release@153bb8e04406b158c6c84fc1615b65b24149a1fe # v2.6.1
@@ -93,4 +96,6 @@ jobs:
       with:
         files: |
           release-node.zip
-          release-windows.zip
+          release-rune-windows.zip
+          release-rune-linux.zip
+          release-rune-macos.zip
