@@ -131,8 +131,8 @@ If you're developing a demo and want to iterate some scene at 30.5 seconds with 
 npx vite build
 # serve the web package and check that it works
 npx vite preview
-# instead of a website release, you can also wrap it to a Windows .exe release by running
-./release-windows.sh
+# instead of a website release, you can also wrap it to native Windows, Linux and macOS releases with WebDemoRune, optionally copying in the demo data
+./release-rune.sh public/data/demo-jml-leArt
 ```
 
 ## Contributing
