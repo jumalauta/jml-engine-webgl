@@ -1,10 +1,6 @@
 import { Effect } from './Effect';
 import {
-  loggerDebug,
-  loggerInfo,
-  loggerTrace,
-  loggerWarning,
-  loggerError,
+  logger,
   windowSetTitle,
   windowSetTitleTime,
   showAlertBanner
@@ -130,7 +126,7 @@ function clearCache() {
     }
     javaScriptFile.load('Demo.js').catch(() => {
       windowSetTitle('LOADING ERROR');
-      loggerError('Could not load demo');
+      logger.error('Could not load demo');
     });
   }
 }
@@ -261,7 +257,7 @@ if (select) {
   new JavaScriptFile()
     .load('./playlist.js')
     .then(() => {
-      loggerDebug('Initializing playlist');
+      logger.debug('Initializing playlist');
 
       if (customDemoPath) {
         select.value = customDemoPath;
@@ -288,7 +284,7 @@ if (select) {
       return true;
     })
     .catch((e) => {
-      loggerDebug('No playlist.js found, loading default demo...: ' + e);
+      logger.debug('No playlist.js found, loading default demo...: ' + e);
       clearCache();
       setDemoPathPrefix(settings.engine.demoPathPrefix);
       return false;
@@ -334,10 +330,10 @@ function captureStop() {
   if (capture) {
     capture = false;
     toolClient.request('capture.stop').catch((err) => {
-      loggerWarning('Failed to stop capture: ' + err.message);
+      logger.warn('Failed to stop capture: ' + err.message);
     });
     const captureSeconds = (Date.now() - captureStartTime) / 1000;
-    loggerInfo(
+    logger.info(
       `Capture ending. Captured ${frame} frames in ${(captureSeconds / 60).toFixed(2)} m, capture fps: ${(frame / captureSeconds).toFixed(2)}`
     );
 
@@ -372,12 +368,12 @@ function captureFrame() {
           setWaitingForFrame(true);
           return true;
         } else {
-          loggerInfo(`Frame ${frame} not written properly`);
+          logger.info(`Frame ${frame} not written properly`);
           return false;
         }
       })
       .catch((err) => {
-        loggerInfo(`Failed to send frame ${frame}: ${err.message}`);
+        logger.info(`Failed to send frame ${frame}: ${err.message}`);
         frame = oldFrame; // reset frame on error
         return false;
       });
@@ -388,13 +384,13 @@ function captureFrame() {
     timer.setTime(((frame + 1) * 1000) / fps);
     const checkFrame = Math.floor(timer.getTime() / oneFrame + roundingSkew);
     if (checkFrame !== frame + 1) {
-      loggerInfo(
+      logger.info(
         `Unexpected new frame ${(timer.getTime() / 1000).toFixed(4)} s, oldFrame: ${frame}, newFrame: ${checkFrame}`
       );
 
       const allowedSkipFrameCount = 7;
       if (checkFrame >= frame && checkFrame <= frame + allowedSkipFrameCount) {
-        loggerTrace(
+        logger.trace(
           `Timer inaccuracy detected. Adding frame ${frame - 1} as frames ${frame} to ${checkFrame}`
         );
         for (let i = frame + 1; i < checkFrame; i++) {
@@ -406,19 +402,19 @@ function captureFrame() {
             })
             .then((result) => {
               if (!(result && result.status === 'written')) {
-                loggerWarning(`Additional frame ${i} not written properly`);
+                logger.warn(`Additional frame ${i} not written properly`);
               }
               return result && result.status === 'written';
             })
             .catch((err) => {
-              loggerWarning(
+              logger.warn(
                 `Failed to send additional frame ${i}: ${err.message}`
               );
               return false;
             });
         }
       } else {
-        loggerWarning('Timer too inaccurate, ending recording');
+        logger.warn('Timer too inaccurate, ending recording');
         stopDemo();
       }
     }
@@ -469,7 +465,7 @@ function animate() {
     if (fileManager.isNeedsDeepUpdate()) {
       deepReloadDemo();
     } else {
-      loggerInfo('Shallow refresh');
+      logger.info('Shallow refresh');
       demoRenderer.setRenderNeedsUpdate(true);
       fileManager.markAsUpdated();
     }
@@ -572,7 +568,7 @@ function togglePlayerUserInterface(show) {
 
 function stopAnimate() {
   if (animationFrameId !== undefined) {
-    loggerTrace('Stopping animation frame');
+    logger.trace('Stopping animation frame');
     cancelAnimationFrame(animationFrameId);
     animationFrameId = undefined;
   }
@@ -602,7 +598,7 @@ function startDemo() {
   return javaScriptFile
     .load('Demo.js')
     .then(() => {
-      loggerTrace('Demo.js loaded');
+      logger.trace('Demo.js loaded');
       loadingBar.init();
       customizeSettings();
       restartDemo();
@@ -610,7 +606,7 @@ function startDemo() {
     })
     .catch((err) => {
       windowSetTitle('LOADING ERROR');
-      loggerError('Could not load demo: ' + err);
+      logger.error('Could not load demo: ' + err);
       return false;
     })
     .finally(() => {
@@ -629,7 +625,7 @@ function isAppleMobileDevice() {
 
 function restartDemo() {
   if (Effect.loading) {
-    loggerInfo('Effect is loading, not starting');
+    logger.info('Effect is loading, not starting');
     return;
   }
 
@@ -647,13 +643,13 @@ function restartDemo() {
   const appleSilence = document.getElementById('appleSilence');
   if (appleSilence && isAppleMobileDevice()) {
     appleSilence.onseeked = () => {
-      loggerDebug('AppleSilence ended');
+      logger.debug('AppleSilence ended');
       appleSilence.onseeked = null;
       startDemoAnimation(); // now we should have WebAudio context assuming silence is playing in the background
     };
     appleSilence.onerror = () => {
       // this might mean that audio won't play with Apple hardware mute switch ON
-      loggerWarning('error in playing silence');
+      logger.warn('error in playing silence');
       if (appleSilence.onseeked) {
         appleSilence.onseeked();
       }
@@ -671,7 +667,7 @@ function restartDemo() {
 window.startDemo = startDemo;
 
 export function stopDemo() {
-  loggerInfo('Stopping demo...');
+  logger.info('Stopping demo...');
 
   captureStop();
 
@@ -707,14 +703,14 @@ export function isStarted() {
 }
 
 function reloadDemo() {
-  loggerInfo('Reloading demo');
+  logger.info('Reloading demo');
   hideDemoMenuControls();
   demoRenderer.setupScene();
   Effect.init('Demo');
 }
 
 export function deepReloadDemo() {
-  loggerInfo('Deep reload demo');
+  logger.info('Deep reload demo');
   const isPause = timer.isPaused();
   const time = timer.getTime();
   stopDemo();
@@ -737,7 +733,7 @@ window.addEventListener('resize', windowResize, false);
 // for example if a script has an execution error
 window.addEventListener('error', (event) => {
   if (event.error) {
-    loggerError(`${event.error.name}: ${event.message}`);
+    logger.error(`${event.error.name}: ${event.message}`);
   }
 });
 
@@ -786,7 +782,7 @@ export function toggleViewTools() {
   sceneHelpers.setCameraDirectionIndicatorEnabled(enabled);
 
   if (enabled && !demoRenderer.isOrbitControlsEnabled()) {
-    loggerInfo(
+    logger.info(
       'Demo camera is visible only when the view is rendered through orbit controls'
     );
   }
@@ -833,7 +829,7 @@ export function startVideoCapture() {
       height: 1080
     })
     .then((result) => {
-      loggerInfo('Capture started successfully');
+      logger.info('Capture started successfully');
 
       setTimeout(() => {
         frame = -1;
@@ -845,7 +841,7 @@ export function startVideoCapture() {
       return result;
     })
     .catch((err) => {
-      loggerError('Failed to start capture: ' + err.message);
+      logger.error('Failed to start capture: ' + err.message);
       alert('Failed to start video capture');
       throw err;
     });
@@ -859,7 +855,7 @@ if (settings.engine.pauseOnInvisibility) {
       return;
     }
 
-    loggerDebug(`Visibility changed to ${document.hidden}`);
+    logger.debug(`Visibility changed to ${document.hidden}`);
     if (document.hidden) {
       timerPausedBeforeVisibilityChange = timer.isPaused();
     } else {
@@ -968,7 +964,7 @@ function checkWebGlSupport() {
 
 document.addEventListener('DOMContentLoaded', () => {
   if (!checkWebGlSupport()) {
-    loggerError(`WebGL not supported by the browser: ${navigator.userAgent}`);
+    logger.error(`WebGL not supported by the browser: ${navigator.userAgent}`);
     showAlertBanner(
       '<strong>WebGL Not Supported:</strong> Your browser does not support WebGL. Please use a modern browser like Chrome, Firefox, or Edge to run this application.',
       'error'

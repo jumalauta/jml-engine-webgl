@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls';
-import { loggerInfo, loggerTrace } from './Bindings';
+import { logger } from './Bindings';
 import { LoadingBar } from './LoadingBar';
 import { Fbo } from './Fbo';
 import { CubeMap } from './CubeMap';
@@ -131,7 +131,7 @@ DemoRenderer.prototype.getScene = function (name) {
 
 DemoRenderer.prototype.deinit = function () {
   if (this.renderer) {
-    loggerTrace('Deinitializing renderer');
+    logger.trace('Deinitializing renderer');
 
     this.clear();
     this.cleanScene(true);
@@ -206,7 +206,7 @@ DemoRenderer.prototype.resize = function () {
     this.renderer.setPixelRatio(window.devicePixelRatio);
   }
 
-  loggerTrace(
+  logger.trace(
     `Canvas size: ${Math.floor(this.canvasWidth)}x${Math.floor(this.canvasHeight)}`
   );
 };
@@ -334,7 +334,7 @@ DemoRenderer.prototype.setOrbitControlsEnabled = function (enabled) {
   this.updateMainViewOrbitControls();
   this.renderNeedsUpdate = true;
 
-  loggerInfo(
+  logger.info(
     `Camera controlled by ${this.orbitControlsEnabled ? 'orbit controls' : 'demo'}`
   );
 };

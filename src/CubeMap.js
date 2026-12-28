@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Settings } from './Settings';
-import { loggerDebug } from './Bindings';
+import { logger } from './Bindings';
 
 const settings = new Settings();
 
@@ -52,7 +52,7 @@ CubeMap.prototype.create = function (cubeMapSettings) {
     this.cubeRenderTarget
   );
 
-  loggerDebug(`Created CubeMap: ${JSON.stringify(cubeMapSettings)}`);
+  logger.debug(`Created CubeMap: ${JSON.stringify(cubeMapSettings)}`);
 
   return this;
 };

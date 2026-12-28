@@ -1,10 +1,5 @@
 import * as THREE from 'three';
-import {
-  loggerDebug,
-  loggerTrace,
-  loggerInfo,
-  loggerWarning
-} from './Bindings';
+import { logger } from './Bindings';
 import { FileManager } from './FileManager';
 import { Timer } from './Timer';
 
@@ -74,19 +69,19 @@ Video.prototype.load = function (filename, referenceInstance, callback) {
     instance.videoElement.muted = true;
     instance.setSpeed(1.0);
     instance.videoElement.onerror = (event) => {
-      loggerWarning(`Video error: ${filename} ${event}`);
+      logger.warn(`Video error: ${filename} ${event}`);
     };
     instance.videoElement.onstalled = (event) => {
-      loggerInfo(`Video stalled: ${filename} ${event}`);
+      logger.info(`Video stalled: ${filename} ${event}`);
     };
     instance.videoElement.onwaiting = (event) => {
-      loggerDebug(`Video waiting: ${filename} ${event}`);
+      logger.debug(`Video waiting: ${filename} ${event}`);
     };
     instance.videoElement.onabort = (event) => {
-      loggerInfo(`Video aborted: ${filename} ${event}`);
+      logger.info(`Video aborted: ${filename} ${event}`);
     };
     instance.videoElement.onended = (event) => {
-      loggerTrace(`Video ended: ${filename} ${event}`);
+      logger.trace(`Video ended: ${filename} ${event}`);
       this.startTime = undefined;
       this.playStarted = false;
       this.playEnded = true;
@@ -108,7 +103,7 @@ Video.prototype.load = function (filename, referenceInstance, callback) {
       instance.startTime = undefined;
       instance.applyDefinition();
       videos.push(instance);
-      loggerDebug(
+      logger.debug(
         `Video file loaded: ${filename} (length ${instance.videoElement.duration} seconds)`
       );
       instance.videoElement.oncanplaythrough = null;
@@ -125,12 +120,12 @@ Video.prototype.load = function (filename, referenceInstance, callback) {
           return true;
         })
         .catch((error) => {
-          loggerWarning(`Video file could not be seeked: ${filename} ${error}`);
+          logger.warn(`Video file could not be seeked: ${filename} ${error}`);
           resolve(instance);
         });
     };
     instance.videoElement.onerror = () => {
-      loggerWarning(`Video file could not be loaded: ${filename}`);
+      logger.warn(`Video file could not be loaded: ${filename}`);
       reject(instance);
     };
     instance.videoElement.load();
@@ -208,7 +203,7 @@ Video.prototype.setCurrentTime = function (time) {
   this.seekTimeout = setTimeout(() => {
     this.seekTimeout = undefined;
     if (this.seekPending) {
-      loggerWarning(
+      logger.warn(
         `Video seeking to ${time} seconds did not complete: ${this.filename}`
       );
       this.seekPending = false;
@@ -227,7 +222,7 @@ Video.prototype.seekToStartAt = function () {
     }
 
     const timeout = setTimeout(() => {
-      loggerWarning(
+      logger.warn(
         `Video seeking to ${startAt} seconds timed out: ${this.filename}`
       );
       resolve(this);
@@ -329,7 +324,7 @@ Video.prototype.play = function (forcePlay) {
           this.startTime = this.animationStartTime;
           this.rewind();
         }
-        loggerTrace(
+        logger.trace(
           `Starting to play video ${this.filename} from ${this.videoElement.currentTime} seconds`
         );
       }
@@ -337,7 +332,7 @@ Video.prototype.play = function (forcePlay) {
       return true;
     })
     .catch((error) => {
-      loggerWarning(`Could not play video ${this.filename}: ${error}`);
+      logger.warn(`Could not play video ${this.filename}: ${error}`);
       this.playStarted = false;
       return false;
     });
@@ -452,7 +447,7 @@ Video.prototype.rewind = function () {
     timeDelta >= endAt &&
     endAt < this.videoElement.duration
   ) {
-    loggerTrace(`Video reached endAt: ${this.filename} ${endAt} seconds`);
+    logger.trace(`Video reached endAt: ${this.filename} ${endAt} seconds`);
     if (!this.videoElement.paused) {
       this.videoElement.pause();
     }

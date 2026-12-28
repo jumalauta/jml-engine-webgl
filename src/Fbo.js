@@ -6,7 +6,7 @@ import {
   clearThreeObject
 } from './DemoRenderer';
 import { Image } from './Image';
-import { loggerDebug } from './Bindings';
+import { logger } from './Bindings';
 import { SceneHelpers } from './SceneHelpers';
 import { Settings } from './Settings';
 
@@ -99,7 +99,7 @@ Fbo.init = function (name, sceneName) {
 
   fbo.ptr = fbo.target;
 
-  loggerDebug('Created FBO ' + name);
+  logger.debug('Created FBO ' + name);
 
   return fbo;
 };

@@ -1,6 +1,6 @@
 import { Scene } from './Scene';
 import { Utils } from './Utils';
-import { loggerDebug, loggerInfo, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { DemoRenderer } from './DemoRenderer';
 import { Fbo } from './Fbo';
 import { Settings } from './Settings';
@@ -60,7 +60,7 @@ Loader.prototype.getLayerString = function (layer) {
       // maximum user defined layer should be 5 digits as sorting will go off with any higher number...
       const oldLayer = layer;
       layer = Utils.clampRange(layer, 0, 99999);
-      loggerWarning(
+      logger.warn(
         "Invalid layer '" + oldLayer + "'. Clamped to '" + layer + "'"
       );
     }
@@ -68,7 +68,7 @@ Loader.prototype.getLayerString = function (layer) {
     return layerString.substring(layerString.length - 6); // number 21 to string "000021" etc...
   }
 
-  loggerWarning("Invalid layer '" + layer + "'");
+  logger.warn("Invalid layer '" + layer + "'");
 
   return undefined;
 };
@@ -139,11 +139,11 @@ Loader.prototype.setScene = function (name, options) {
 
 Loader.prototype.beginAnimationOnly = function (options) {
   if (!settings.engine.debug.allowAnimationOnly) {
-    loggerInfo('Skipping starting animationOnly state');
+    logger.info('Skipping starting animationOnly state');
     return;
   }
 
-  loggerInfo('Starting animationOnly state');
+  logger.info('Starting animationOnly state');
   if (this.animationOnly === undefined) {
     this.animationOnlyScenes = [];
     for (const key in this.scenes) {
@@ -168,11 +168,11 @@ Loader.prototype.beginAnimationOnly = function (options) {
 
 Loader.prototype.endAnimationOnly = function () {
   if (!settings.engine.debug.allowAnimationOnly) {
-    loggerInfo('Skipping ending animationOnly state');
+    logger.info('Skipping ending animationOnly state');
     return;
   }
 
-  loggerInfo(
+  logger.info(
     `Ending animationOnly state${this.previousScene ? `, returning from scene ${this.activeScene?.name} to scene ${this.previousScene}` : ''}`
   );
   if (this.previousScene) {
@@ -187,7 +187,7 @@ Loader.prototype.addAnimation = function (animationDefinitions) {
   if (this.animationOnly === undefined || this.animationOnly === true) {
     this.activeScene.addAnimation(animationDefinitions);
   } else {
-    loggerDebug(
+    logger.debug(
       `Skipping animation outside animationOnly block in scene '${this.activeScene.name}'`
     );
   }
@@ -195,7 +195,7 @@ Loader.prototype.addAnimation = function (animationDefinitions) {
 
 Loader.prototype.processAnimation = function () {
   if (Utils.isEmptyObject(this.timeline)) {
-    /* loggerTrace("No timeline defined, adding default timeline");
+    /* logger.trace("No timeline defined, adding default timeline");
         for (var sceneName in this.scenes) {
             // add scenes to timeline with default values. this is not recommended, but serves as fall-back functionality
             this.addSceneToTimeline({"scene": sceneName});
@@ -210,12 +210,12 @@ Loader.prototype.processAnimation = function () {
 
   for (const sceneName in this.scenes) {
     const scene = this.scenes[sceneName];
-    loggerDebug("Processing animations for scene '" + sceneName + "'");
+    logger.debug("Processing animations for scene '" + sceneName + "'");
 
     scene.processAnimation();
   }
 
-  // loggerWarning("Processed script output: " + JSON.stringify(this.activeScene.animationLayers, null, 2));
+  // logger.warn("Processed script output: " + JSON.stringify(this.activeScene.animationLayers, null, 2));
 };
 
 Loader.prototype.deinitAnimation = function () {

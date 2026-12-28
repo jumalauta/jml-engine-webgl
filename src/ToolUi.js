@@ -11,7 +11,7 @@ import { Pane } from 'tweakpane';
 import { Timer } from './Timer';
 import { Settings } from './Settings';
 import { Spectogram } from './Spectogram';
-import { loggerInfo, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 // import { FileManager } from './FileManager'
 // import { Settings } from './Settings'
 import { Utils } from './Utils';
@@ -96,7 +96,7 @@ ToolUi.prototype.init = function () {
             for(let i = 0; i < editor.session.getAnnotations().length; i++) {
                 let annotation = editor.session.getAnnotations()[i];
                 if (annotation.type === "error") {
-                    loggerWarning("Not reloading. error on line " + annotation.row + ": " + annotation.text);
+                    logger.warn("Not reloading. error on line " + annotation.row + ": " + annotation.text);
                     editor.gotoLine(annotation.row + 1);
                     return;
                 }
@@ -176,7 +176,7 @@ ToolUi.prototype.addSceneToTimeline = function (sceneName, start, end) {
 
   const endTime = (new Timer().endTime || 0) / 1000;
   if (!endTime) {
-    loggerInfo(
+    logger.info(
       `Not adding scene ${sceneName} to timeline because there is no end time`
     );
     return;
@@ -199,7 +199,7 @@ ToolUi.prototype.addSceneToTimeline = function (sceneName, start, end) {
   }
 
   if (sceneState === undefined) {
-    loggerWarning(
+    logger.warn(
       `Not adding scene ${sceneName} because there is no room in timeline`
     );
     return;
@@ -329,7 +329,7 @@ ToolUi.prototype.updateFboPreviews = function () {
           this._renderFboToCanvas(canvas, fbo);
         }
       } catch (error) {
-        loggerWarning(
+        logger.warn(
           `Failed to update FBO preview ${fbo.name}: ${error.message}`
         );
       }
@@ -484,11 +484,11 @@ ToolUi.prototype.updateShaderUi = function () {
 };
 
 ToolUi.prototype.logJson = function (title, json) {
-  loggerInfo(`${title}:\n${json}`);
+  logger.info(`${title}:\n${json}`);
 
   if (navigator.clipboard) {
     navigator.clipboard.writeText(json).catch((error) => {
-      loggerWarning(`Could not copy ${title} to clipboard: ${error.message}`);
+      logger.warn(`Could not copy ${title} to clipboard: ${error.message}`);
     });
   }
 };
@@ -505,7 +505,7 @@ ToolUi.prototype.logCameraPosition = function () {
   const camera = controls ? controls.object : getCamera();
 
   if (!camera) {
-    loggerWarning('No camera available');
+    logger.warn('No camera available');
     return;
   }
 
@@ -690,7 +690,7 @@ ToolUi.prototype.getMenuItems = function () {
           action: () => {
             sceneHelpers.setCameraHelpersEnabled(!isCameraHelpersEnabled);
             if (!isCameraHelpersEnabled && !isOrbitControlsEnabled) {
-              loggerInfo(
+              logger.info(
                 'Demo camera is visible only when the view is rendered through orbit controls'
               );
             }
@@ -1044,7 +1044,7 @@ ToolUi.prototype._renderFboToCanvas = function (canvas, fbo) {
     tempRenderer.clear();
     tempRenderer.render(fbo.scene, camera);
   } catch (err) {
-    loggerWarning(`Failed to render FBO ${fbo.name}: ${err.message}`);
+    logger.warn(`Failed to render FBO ${fbo.name}: ${err.message}`);
   } finally {
     if (tempRenderer && tempRenderer.dispose) {
       tempRenderer.dispose();
@@ -1319,7 +1319,7 @@ ToolUi.prototype._addContentToDialog = function (
         break;
 
       default:
-        loggerWarning(`Unknown modal content type: ${item.type}`);
+        logger.warn(`Unknown modal content type: ${item.type}`);
         return;
     }
 

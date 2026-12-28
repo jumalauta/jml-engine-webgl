@@ -599,7 +599,7 @@ It's also possible to use default values if you want defaults prior actual synci
 Sync.setMidiSync(
   'scratch',
   (event) => {
-    loggerDebug(`logging the received event: ${JSON.stringify(event)}`);
+    DemoEngine.logger.debug(`logging the received event: ${JSON.stringify(event)}`);
 
     return event.velocity / 127.0; // key velocity normalized to 0.0 - 1.0
   },

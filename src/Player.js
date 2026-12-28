@@ -897,7 +897,7 @@ Player.prototype.drawSceneAnimation = function (
     animationDefinition.scene &&
     animationDefinition.scene.fbo
   ) {
-    // loggerInfo("fbo: " + animation.scene.fbo.name);
+    // logger.info("fbo: " + animation.scene.fbo.name);
     fbo = animationDefinition.scene.fbo.ref;
   }
 
@@ -961,7 +961,7 @@ Player.prototype.drawSceneAnimation = function (
             Shader.enableShader(animation);
           }
 
-          // loggerDebug((animationI+1) + "/" + animationLayersLength + ": layer: " + key + ", animation.type: " + animation.type);
+          // logger.debug((animationI+1) + "/" + animationLayersLength + ": layer: " + key + ", animation.type: " + animation.type);
           Utils.updateProperties(animation);
 
           if (animation.runPreFunction !== undefined) {
@@ -1002,7 +1002,7 @@ Player.prototype.drawSceneAnimation = function (
           }
 
           if (animation.shader !== undefined) {
-            // loggerInfo("shader disable!");
+            // logger.info("shader disable!");
             Shader.disableShader(animation);
           }
 

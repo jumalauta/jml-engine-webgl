@@ -1,4 +1,4 @@
-import { loggerTrace, loggerDebug, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { Timer } from './Timer';
 import { Sync } from './Sync';
 import { Utils } from './Utils';
@@ -398,7 +398,7 @@ MidiManager.prototype.isCaptureOverwrite = function () {
 MidiManager.prototype.setCaptureOverwrite = function (captureOverwrite) {
   this.captureOverwrite = captureOverwrite;
   this.captureOverwriteLastTime = undefined;
-  loggerDebug(
+  logger.debug(
     `MIDI capture mode: ${this.captureOverwrite ? 'overwrite' : 'insert'}`
   );
 };
@@ -408,7 +408,7 @@ MidiManager.prototype.initMidi = async function () {
 
   const parseData = async (file) => {
     if (Utils.isString(file)) {
-      loggerDebug(`Loading MIDI sync data file: ${file}`);
+      logger.debug(`Loading MIDI sync data file: ${file}`);
       const fileManager = new FileManager();
       if (file.toUpperCase().endsWith('.MID')) {
         const data = await fileManager.load(file);
@@ -461,7 +461,7 @@ MidiManager.prototype.initMidiInput = async function () {
   this.midiAccess = await navigator.requestMIDIAccess();
 
   if (this.syncData.inputs === undefined) {
-    loggerTrace('Initializing blank MIDI sync data');
+    logger.trace('Initializing blank MIDI sync data');
     this.syncData = {
       inputs: {},
       recordings: {}
@@ -479,7 +479,7 @@ MidiManager.prototype.initMidiInput = async function () {
       version: input.version
     };
 
-    loggerDebug(
+    logger.debug(
       `MIDI input: ${JSON.stringify(this.syncData.inputs[input.id])}`
     );
 
@@ -544,7 +544,7 @@ MidiManager.prototype.initMidiInput = async function () {
               const eventCountAfter = events.length;
 
               if (eventCountBefore !== eventCountAfter) {
-                loggerDebug(
+                logger.debug(
                   `MIDI overwrite deleted events ${deleteIndexBegin}-${deleteIndexEnd}: count decreased from ${eventCountBefore} to ${eventCountAfter}`
                 );
               }
@@ -582,7 +582,7 @@ MidiManager.prototype.initMidiInput = async function () {
 
       recording.newEvent = true;
       recording.currentEvent = midiEvent;
-      loggerDebug(
+      logger.debug(
         `MIDI message (${insertIndex || '-'}): ${JSON.stringify(midiEvent)}`
       );
     };
@@ -597,14 +597,14 @@ MidiManager.prototype.initMidiCapture = async function () {
         sysex: true
       });
       if (result.state === 'granted' || result.state === 'prompt') {
-        loggerTrace(`Midi access state: ${result.state}`);
+        logger.trace(`Midi access state: ${result.state}`);
 
         await this.initMidiInput();
       } else {
-        loggerWarning('Midi access denied');
+        logger.warn('Midi access denied');
       }
     } catch (e) {
-      loggerWarning(`Could not access MIDI: ${e}`);
+      logger.warn(`Could not access MIDI: ${e}`);
     }
   }
 };
@@ -636,7 +636,7 @@ MidiManager.prototype.update = function () {
         recording.newEvent = true;
         recording.i = i + 1;
         if (settings.tool.midi.playbackLogging) {
-          loggerDebug(`MIDI playback [${key}]: ${JSON.stringify(event)}`);
+          logger.debug(`MIDI playback [${key}]: ${JSON.stringify(event)}`);
         }
 
         if (recording.callback) {
@@ -703,7 +703,7 @@ MidiManager.prototype.setSync = function (name, callback, options) {
 
   const fullName = `${recordingName}:${name}`;
   this.callbacks[fullName] = processMidiEvent;
-  loggerDebug(`MIDI sync set: ${fullName}`);
+  logger.debug(`MIDI sync set: ${fullName}`);
 };
 
 MidiManager.prototype.callSync = function (name) {

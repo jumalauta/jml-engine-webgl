@@ -1,7 +1,7 @@
 import { Image } from './Image';
 import { Fbo } from './Fbo';
 import { Settings } from './Settings';
-import { loggerTrace } from './Bindings';
+import { logger } from './Bindings';
 import { FileManager } from './FileManager';
 import { DemoRenderer } from './DemoRenderer';
 import { Timer } from './Timer';
@@ -41,7 +41,7 @@ Spectogram.prototype.init = async function () {
       this.available = true;
     }
   } catch (e) {
-    loggerTrace('Not loading spectogram: ' + e);
+    logger.trace('Not loading spectogram: ' + e);
   }
 };
 

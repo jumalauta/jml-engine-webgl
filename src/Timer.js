@@ -1,4 +1,4 @@
-import { loggerInfo } from './Bindings';
+import { logger } from './Bindings';
 import { Music } from './Music';
 import { FileManager } from './FileManager';
 import { Video } from './Video';
@@ -39,14 +39,14 @@ Timer.prototype.getEndTime = function () {
 };
 
 Timer.prototype.start = function () {
-  loggerInfo('Starting demo timer');
+  logger.info('Starting demo timer');
   // this.setTime(0);
   // this.music.play();
   // this.update();
 };
 
 Timer.prototype.stop = function () {
-  loggerInfo('Stopping demo timer');
+  logger.info('Stopping demo timer');
   new FileManager().stopWatchFileChanges();
   this.setTime(0);
   this.music.stop();
@@ -62,7 +62,7 @@ Timer.prototype.pause = function (pauseState) {
       return;
     }
 
-    loggerInfo('Pausing demo timer');
+    logger.info('Pausing demo timer');
     this.pauseTime = this.now();
     Video.pause(true);
   } else {
@@ -70,7 +70,7 @@ Timer.prototype.pause = function (pauseState) {
       return;
     }
 
-    loggerInfo('Resuming demo timer');
+    logger.info('Resuming demo timer');
     this.startTime += this.now() - this.pauseTime;
     this.pauseTime = undefined;
     Video.pause(false);

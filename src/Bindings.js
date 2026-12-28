@@ -78,26 +78,24 @@ function log(type, txt, optionalParams) {
     settings.engine.tool &&
     settings.engine.bannerLogLevels.includes(originalType)
   ) {
-    const bannerMessage = `<strong>${originalType.toUpperCase()}:</strong> ${txt}`;
+    const escapedText = String(txt)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;');
+    const bannerMessage = `<strong>${originalType.toUpperCase()}:</strong> ${escapedText}`;
     showAlertBanner(bannerMessage, originalType);
   }
 }
 
-export function loggerTrace(txt, optionalParams) {
-  log('trace', txt, optionalParams);
-}
-export function loggerDebug(txt, optionalParams) {
-  log('debug', txt, optionalParams);
-}
-export function loggerInfo(txt, optionalParams) {
-  log('info', txt, optionalParams);
-}
-export function loggerWarning(txt, optionalParams) {
-  log('warn', txt, optionalParams);
-}
-export function loggerError(txt, optionalParams) {
-  log('error', txt, optionalParams);
-}
+export const logger = {
+  trace: (txt, optionalParams) => log('trace', txt, optionalParams),
+  debug: (txt, optionalParams) => log('debug', txt, optionalParams),
+  info: (txt, optionalParams) => log('info', txt, optionalParams),
+  warn: (txt, optionalParams) => log('warn', txt, optionalParams),
+  error: (txt, optionalParams) => log('error', txt, optionalParams)
+};
+
+window.DemoEngine = window.DemoEngine || {};
+window.DemoEngine.logger = logger;
 
 let windowTitle = '';
 export function windowSetTitle(title) {

@@ -1,10 +1,5 @@
 import * as THREE from 'three';
-import {
-  loggerTrace,
-  loggerInfo,
-  loggerWarning,
-  loggerDebug
-} from './Bindings';
+import { logger } from './Bindings';
 import { setWaitingForFrame, stopDemo } from './main';
 import { Settings } from './Settings';
 import { FileManager } from './FileManager';
@@ -46,7 +41,7 @@ ToolClient.prototype.init = function () {
     return;
   }
   if (this.state && this.state !== STATE.NOT_CONNECTED) {
-    loggerDebug(
+    logger.debug(
       'ToolClient already initialized or connecting, not initializing again'
     );
     return;
@@ -71,7 +66,7 @@ ToolClient.prototype.init = function () {
       };
       this.client.send(JSON.stringify(connectMsg));
     } catch (e) {
-      loggerWarning('Failed to send connect: ' + e);
+      logger.warn('Failed to send connect: ' + e);
     }
   };
 
@@ -86,12 +81,12 @@ ToolClient.prototype.init = function () {
           this.handleResponse(msg);
         }
       } else {
-        loggerWarning(
+        logger.warn(
           'Received non JSON-RPC message, ignoring: ' + JSON.stringify(msg)
         );
       }
     } catch (e) {
-      loggerWarning('Failed to parse server message: ' + e);
+      logger.warn('Failed to parse server message: ' + e);
     }
   };
 
@@ -115,7 +110,7 @@ ToolClient.prototype.handleNotification = function (msg) {
   const { method, params } = msg;
 
   if (method === 'hello') {
-    loggerTrace('Received hello notification');
+    logger.trace('Received hello notification');
     this.synchronizeSettings();
   } else if (method === 'fs.fileChanged') {
     try {
@@ -126,21 +121,21 @@ ToolClient.prototype.handleNotification = function (msg) {
         params.diffContent
       );
     } catch (e) {
-      loggerWarning('Failed to handle fs.fileChanged: ' + e);
+      logger.warn('Failed to handle fs.fileChanged: ' + e);
     }
   } else if (method === 'capture.writeReady') {
-    loggerTrace('Capture write ready');
+    logger.trace('Capture write ready');
   } else if (method === 'capture.success') {
-    loggerInfo('Capture completed successfully');
+    logger.info('Capture completed successfully');
   } else if (method === 'capture.error') {
-    loggerWarning('Capture error: ' + (params?.message || 'Unknown error'));
+    logger.warn('Capture error: ' + (params?.message || 'Unknown error'));
   } else if (method === 'disconnect') {
-    loggerInfo('Server requested disconnect');
+    logger.info('Server requested disconnect');
     if (settings.tool.client.stopOnDisconnect) {
       stopDemo();
     }
   } else {
-    loggerTrace(`Unknown notification: ${method}`);
+    logger.trace(`Unknown notification: ${method}`);
   }
 };
 
@@ -179,14 +174,14 @@ ToolClient.prototype.showUnusedFiles = function () {
 
       let { unusedFiles } = response;
       unusedFiles = unusedFiles.filter((f) => !cacheFiles.includes(f));
-      loggerInfo(
+      logger.info(
         'Potentially unused files - ALWAYS VERIFY BEFORE YOU DELETE:',
         unusedFiles
       );
       return unusedFiles;
     })
     .catch((error) => {
-      loggerWarning('Error showing unused files', error);
+      logger.warn('Error showing unused files', error);
     });
 };
 
@@ -212,7 +207,7 @@ ToolClient.prototype.synchronizeSettings = function () {
       this.client.send(JSON.stringify(settingsRequest));
     }
   } catch (e) {
-    loggerWarning('Failed to send settings: ' + e);
+    logger.warn('Failed to send settings: ' + e);
   }
 };
 
@@ -223,13 +218,13 @@ ToolClient.prototype.flushBufferedMessages = function () {
     );
   }
 
-  loggerTrace(`Sending buffered ${this.buffer.length} messages to server`);
+  logger.trace(`Sending buffered ${this.buffer.length} messages to server`);
   while (this.buffer.length > 0) {
     const msg = this.buffer.shift();
     try {
       this.client.send(JSON.stringify(msg));
     } catch (e) {
-      loggerWarning('Failed to flush buffered message: ' + e);
+      logger.warn('Failed to flush buffered message: ' + e);
       break;
     }
   }
@@ -287,7 +282,7 @@ ToolClient.prototype.notify = function (method, params = null) {
       this.client.send(JSON.stringify(notification));
       return true;
     } catch (e) {
-      loggerWarning(`Failed to send notification: ${e.message}`);
+      logger.warn(`Failed to send notification: ${e.message}`);
       return false;
     }
   } else if (this.state === STATE.CONNECTING) {
@@ -305,13 +300,13 @@ ToolClient.prototype.send = function (message) {
 
   if (this.state === STATE.CONNECTED) {
     if (!this.canQueueMessage()) {
-      loggerInfo(`Cannot queue message, client not ready or queue full`);
+      logger.info(`Cannot queue message, client not ready or queue full`);
       return false;
     }
     try {
       this.client.send(JSON.stringify(message));
     } catch (e) {
-      loggerWarning(`Failed to send message to server: ${e}`);
+      logger.warn(`Failed to send message to server: ${e}`);
       return false;
     }
   } else if (this.state === STATE.CONNECTING) {

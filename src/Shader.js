@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { Utils } from './Utils';
-import {
-  loggerDebug,
-  loggerInfo,
-  loggerWarning,
-  loggerError
-} from './Bindings';
+import { logger } from './Bindings';
 import { Timer } from './Timer';
 import { FileManager } from './FileManager';
 import { Settings } from './Settings';
@@ -80,7 +75,7 @@ Shader.convertToThreeJsUniformValues = function (value) {
       case 4:
         return new THREE.Vector4(val[0], val[1], val[2], val[3]);
       default:
-        loggerWarning('Unsupported uniform value length: ' + val.length);
+        logger.warn('Unsupported uniform value length: ' + val.length);
     }
   };
 
@@ -209,7 +204,7 @@ Shader.prototype.createMaterial = function (
       fileManager.setReference(fragmentShaderUrl, this);
     }
 
-    loggerDebug(
+    logger.debug(
       `Created inline shader, vsPrefix: ${!!vsPrefix}, vsSuffix: ${!!vsSuffix}, fsPrefix: ${!!fsPrefix}, fsSuffix: ${!!fsSuffix} - ${logData}`
     );
   } else {
@@ -229,7 +224,7 @@ Shader.prototype.createMaterial = function (
     fileManager.setReference(vertexShaderUrl, this);
     fileManager.setReference(fragmentShaderUrl, this);
 
-    loggerDebug(
+    logger.debug(
       `Created shader ${this.vertexShaderUrl} and ${this.fragmentShaderUrl}`
     );
   }
@@ -252,7 +247,7 @@ Shader.prototype.load = function () {
         );
         resolve(instance);
       } catch (e) {
-        loggerError(
+        logger.error(
           `Could not load shader ${instance.vertexShaderUrl} and ${instance.fragmentShaderUrl}: ${e}`
         );
         instance.error = true;
@@ -267,7 +262,7 @@ Shader.prototype.load = function () {
       // onLoad callback
       (vertexData) => {
         if (vertexData[0] === '<') {
-          loggerError(
+          logger.error(
             'Could not load vertex shader ' + instance.vertexShaderUrl
           );
           instance.error = true;
@@ -280,7 +275,7 @@ Shader.prototype.load = function () {
           // onLoad callback
           (fragmentData) => {
             if (fragmentData[0] === '<') {
-              loggerError(
+              logger.error(
                 'Could not load fragment shader ' + instance.fragmentShaderUrl
               );
               instance.error = true;
@@ -302,7 +297,7 @@ Shader.prototype.load = function () {
           undefined,
           // onError callback
           (err) => {
-            loggerError(
+            logger.error(
               `Could not load fragment shader ${instance.fragmentShaderUrl}: ${err}`
             );
             instance.error = true;
@@ -314,7 +309,7 @@ Shader.prototype.load = function () {
       undefined,
       // onError callback
       (err) => {
-        loggerError(
+        logger.error(
           `Could not load vertex shader ${instance.vertexShaderUrl}: ${err}`
         );
         instance.error = true;
@@ -334,12 +329,12 @@ Shader.compileAndLinkShaders = function () {
 
 function insertBeforeLastOccurrence(str, insert, find) {
   if (!str) {
-    loggerError(`Shader source code is empty, cannot search: '${find}'`);
+    logger.error(`Shader source code is empty, cannot search: '${find}'`);
     return undefined;
   }
   const index = str.lastIndexOf(find);
   if (index === -1) {
-    loggerError(
+    logger.error(
       `Could not find place to inject shader code: '${find}', source: ${str}`
     );
     return str;
@@ -349,12 +344,12 @@ function insertBeforeLastOccurrence(str, insert, find) {
 
 function insertAfterFirstOccurrence(str, insert, find) {
   if (!str) {
-    loggerError(`Shader source code is empty, cannot search: '${find}'`);
+    logger.error(`Shader source code is empty, cannot search: '${find}'`);
     return undefined;
   }
   const index = str.indexOf(find);
   if (index === -1) {
-    loggerError(
+    logger.error(
       `Could not find place to inject shader code: '${find}', source: ${str}`
     );
     return str;
@@ -400,21 +395,21 @@ Shader.setSourceMaterialPropertiesToShader = function (animationDefinition) {
 Shader.prototype.hotreload = function (path) {
   if (path && this.material && this.material.isMaterial) {
     const fileManager = new FileManager();
-    loggerDebug('Updating material reference for: ' + path);
+    logger.debug('Updating material reference for: ' + path);
     if (this.material.fragmentShader && path.toUpperCase().endsWith('.FS')) {
-      loggerInfo(`Updating material with fragment shader: ${path}`);
+      logger.info(`Updating material with fragment shader: ${path}`);
       this.material.fragmentShader = fileManager.getFileFromCache(path);
     } else if (
       this.material.vertexShader &&
       path.toUpperCase().endsWith('.VS')
     ) {
-      loggerInfo(`Updating material with vertex shader: ${path}`);
+      logger.info(`Updating material with vertex shader: ${path}`);
       this.material.vertexShader = fileManager.getFileFromCache(path);
     } else if (this.inlineShader) {
       this.createMaterial(this.vertexShaderUrl, this.fragmentShaderUrl);
-      loggerDebug(`Refreshing inline shader: ${this.name}`);
+      logger.debug(`Refreshing inline shader: ${this.name}`);
     } else {
-      loggerInfo(`Shader path not recognized, will not hotreload - ${path}`);
+      logger.info(`Shader path not recognized, will not hotreload - ${path}`);
       return false;
     }
 
@@ -422,7 +417,7 @@ Shader.prototype.hotreload = function (path) {
 
     return true;
   } else {
-    loggerDebug(`Shader not found for hotreload - ${path || this.name}`);
+    logger.debug(`Shader not found for hotreload - ${path || this.name}`);
   }
 
   return false;
@@ -590,7 +585,7 @@ Shader.enableShader = function (animation) {
         animation.shader.ref.material.userData.shader.uniforms;
       animation.shader.variable.forEach((variable) => {
         if (uniforms[variable.name] === undefined) {
-          loggerWarning(
+          logger.warn(
             `Uniform '${variable.name}' not found, cannot set value. Available uniforms: ${Object.keys(uniforms).join(', ')}`
           );
           return;

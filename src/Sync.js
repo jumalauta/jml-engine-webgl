@@ -1,10 +1,5 @@
 import { JSRocket } from './rocket/jsRocket';
-import {
-  loggerDebug,
-  loggerTrace,
-  loggerWarning,
-  loggerError
-} from './Bindings';
+import { logger } from './Bindings';
 import { Timer } from './Timer';
 import { FileManager } from './FileManager';
 import { Spectogram } from './Spectogram';
@@ -27,7 +22,7 @@ Sync.prototype.getInstance = function () {
 
 Sync.prototype.initRocket = async function () {
   if (settings.demo.sync.rocketFile === undefined) {
-    loggerTrace('Rocket file not defined, GNU Rocket not enabled');
+    logger.trace('Rocket file not defined, GNU Rocket not enabled');
     return;
   }
 
@@ -35,7 +30,7 @@ Sync.prototype.initRocket = async function () {
     try {
       await this.initDevice(true);
     } catch (e) {
-      loggerDebug(`Error initializing GNU Rocket WebSocket connection: ${e}`);
+      logger.debug(`Error initializing GNU Rocket WebSocket connection: ${e}`);
     }
   }
 
@@ -44,14 +39,14 @@ Sync.prototype.initRocket = async function () {
       await this.initDevice(false);
     }
   } catch (e) {
-    loggerError('Error initializing GNU Rocket from XML file');
+    logger.error('Error initializing GNU Rocket from XML file');
     throw e;
   }
 };
 
 Sync.prototype.initMidi = async function () {
   if (settings.demo.sync.midi.sync === undefined) {
-    loggerTrace('Midi sync not defined, MIDI not enabled');
+    logger.trace('Midi sync not defined, MIDI not enabled');
     return;
   }
 
@@ -109,7 +104,7 @@ Sync.prototype.init = async function () {
 
 Sync.prototype.initDevice = function (webSocket) {
   if (this.rocketReady && webSocket) {
-    loggerTrace('GNU Rocket already loaded, not reinitializing');
+    logger.trace('GNU Rocket already loaded, not reinitializing');
     return;
   }
 
@@ -121,7 +116,7 @@ Sync.prototype.initDevice = function (webSocket) {
   const instance = this;
   return new Promise((resolve, reject) => {
     instance.syncDevice.on('ready', () => {
-      loggerDebug('GNU Rocket loaded');
+      logger.debug('GNU Rocket loaded');
       instance.rocketReady = true;
       resolve();
     });
@@ -139,13 +134,13 @@ Sync.prototype.initDevice = function (webSocket) {
       instance.timer.pause(true);
     });
     instance.syncDevice.on('error', function () {
-      loggerDebug('Error loading GNU Rocket');
+      logger.debug('Error loading GNU Rocket');
       reject(new Error('Error loading GNU Rocket'));
     });
 
     if (webSocket) {
       // syncDevice.setConfig({'socketURL':'ws://192.168.0.100:1339'});
-      loggerDebug('Loading GNU Rocket via WebSocket');
+      logger.debug('Loading GNU Rocket via WebSocket');
       instance.syncDevice.init();
     } else {
       const fileManager = new FileManager();
@@ -153,7 +148,7 @@ Sync.prototype.initDevice = function (webSocket) {
       const path = fileManager.getPath(filePath);
       fileManager.monitorFile(filePath);
 
-      loggerDebug('Loading GNU Rocket from XML: ' + path);
+      logger.debug('Loading GNU Rocket from XML: ' + path);
       instance.syncDevice.setConfig({
         rocketXML: path
       });
@@ -213,7 +208,7 @@ Sync.setMidiSync = function (variable, callback, options) {
   if (sync.midiManager) {
     sync.midiManager.setSync(variable, callback, options);
   } else {
-    loggerWarning(`MIDI not enabled, not setting MIDI sync for ${variable}`);
+    logger.warn(`MIDI not enabled, not setting MIDI sync for ${variable}`);
   }
 };
 
