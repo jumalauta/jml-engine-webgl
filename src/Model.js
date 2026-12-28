@@ -4,7 +4,7 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader';
-import { loggerDebug, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { Image } from './Image';
 import { FileManager } from './FileManager';
 import { CubeMap } from './CubeMap';
@@ -362,7 +362,7 @@ Model.prototype.load = function (filename) {
             material
           );
         } else {
-          loggerWarning('Unsupported shape: ' + instance.shape.type);
+          logger.warn('Unsupported shape: ' + instance.shape.type);
           reject(instance);
         }
       } else if (!(object instanceof THREE.Object3D)) {
@@ -413,7 +413,7 @@ Model.prototype.load = function (filename) {
 
   if (this.loadFromCache(path)) {
     return new Promise((resolve) => {
-      loggerDebug(
+      logger.debug(
         `Loaded model from cache: ${instance.filename}. Animations: ${Object.keys(instance.clips || {}).join(', ')}. Mesh names: ${instance.getMeshNames().join(', ')}`
       );
       resolve(instance);
@@ -443,14 +443,14 @@ Model.prototype.load = function (filename) {
               instance.saveToCache(path);
               instance.setDefaults();
 
-              loggerDebug(
+              logger.debug(
                 `Loaded OBJ: ${this.filename}, Mesh names: ${instance.getMeshNames().join(', ')}`
               );
               resolve(instance);
             },
             undefined,
             (error) => {
-              loggerWarning(`Could not load model ${this.filename}: ${error}`);
+              logger.warn(`Could not load model ${this.filename}: ${error}`);
               instance.error = true;
               reject(instance);
             }
@@ -458,7 +458,7 @@ Model.prototype.load = function (filename) {
         },
         undefined,
         (error) => {
-          loggerWarning(`Could not load MTL ${materialFilename}: ${error}`);
+          logger.warn(`Could not load MTL ${materialFilename}: ${error}`);
           instance.error = true;
           reject(instance);
         }
@@ -493,14 +493,14 @@ Model.prototype.load = function (filename) {
           instance.saveToCache(path);
           instance.setDefaults();
 
-          loggerDebug(
+          logger.debug(
             `Loaded GLTF: ${this.filename}. Animations: ${Object.keys(instance.clips || {}).join(', ')}. Mesh names: ${instance.getMeshNames().join(', ')}`
           );
           resolve(instance);
         },
         undefined,
         (error) => {
-          loggerWarning(`Could not load model ${this.filename}: ${error}`);
+          logger.warn(`Could not load model ${this.filename}: ${error}`);
           instance.error = true;
           reject(instance);
         }
@@ -627,12 +627,12 @@ Model.prototype.customModelProcessing = function (
   processingCallback
 ) {
   if (!(typeof processingCallback === 'function')) {
-    loggerWarning('callback is not a function in customModelProcessing');
+    logger.warn('callback is not a function in customModelProcessing');
     return;
   }
 
   if (!this.mesh) {
-    loggerWarning('mesh not defined in customModelProcessing');
+    logger.warn('mesh not defined in customModelProcessing');
     return;
   }
 
@@ -668,7 +668,7 @@ Model.prototype.customModelProcessing = function (
 
 Model.prototype.setMaterial = function (material) {
   if (!(material instanceof THREE.Material)) {
-    loggerWarning('not material, cannot add to mesh');
+    logger.warn('not material, cannot add to mesh');
     return;
   }
   const model = this;

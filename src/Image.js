@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Fbo } from './Fbo';
-import { loggerInfo, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { FileManager } from './FileManager';
 import { Settings } from './Settings';
 import { Video } from './Video';
@@ -43,14 +43,14 @@ const Image = function (animationDefinition) {
 
   if (this.sprite) {
     if (this.billboard) {
-      loggerWarning(
+      logger.warn(
         'Sprite and billboard settings are mutually incompatible and should not be enabled at the same time: ' +
           JSON.stringify(animationDefinition)
       );
     }
 
     if (animationDefinition.instancer) {
-      loggerWarning(
+      logger.warn(
         'Sprite and instancer settings are mutually incompatible and should not be enabled at the same time: ' +
           JSON.stringify(animationDefinition)
       );
@@ -194,7 +194,7 @@ Image.prototype.loadCustomSync = function (
     texture.needsUpdate = true;
     this.texture.push(texture);
     customImages[filenames[i]] = this;
-    loggerInfo(
+    logger.info(
       `Loaded custom image: ${filenames[i]} (properties: ${JSON.stringify(customData.properties || {})})`
     );
   }
@@ -277,7 +277,7 @@ Image.prototype.loadTexture = function (filename) {
         instance.height = customImage.height;
         resolve(instance);
       } catch (e) {
-        loggerWarning(`Could not load FBO ${instance.filename}: ${e}`);
+        logger.warn(`Could not load FBO ${instance.filename}: ${e}`);
         reject(instance);
       }
     });
@@ -296,7 +296,7 @@ Image.prototype.loadTexture = function (filename) {
           : fbo.depth.texture[0];
         resolve(instance);
       } catch (e) {
-        loggerWarning(`Could not load FBO ${instance.filename}: ${e}`);
+        logger.warn(`Could not load FBO ${instance.filename}: ${e}`);
         reject(instance);
       }
     });
@@ -314,7 +314,7 @@ Image.prototype.loadTexture = function (filename) {
       instance.cubeMap = cubeMap;
       instance.texture[textureI] = cubeMap.getTexture();
     } catch (e) {
-      loggerWarning(`Could not load CubeMap '${cubeMapName}': ${e}`);
+      logger.warn(`Could not load CubeMap '${cubeMapName}': ${e}`);
     }
 
     return new Promise((resolve, reject) => {
@@ -332,13 +332,13 @@ Image.prototype.loadTexture = function (filename) {
       instance.texture[textureI].video = video;
       instance.width = video.videoElement.videoWidth;
       instance.height = video.videoElement.videoHeight;
-      // loggerDebug('Loaded video ' + instance.filename + ' (' + instance.width + 'x' + instance.height + ')');
+      // logger.debug('Loaded video ' + instance.filename + ' (' + instance.width + 'x' + instance.height + ')');
       return true;
     });
   } else if (instance.filename.toUpperCase().endsWith('.PNG')) {
     return new FileManager().load(filename, instance, (instance, texture) => {
       instance.texture[textureI] = texture;
-      // loggerDebug('Loaded texture ' + instance.filename + ' (' + instance.width + 'x' + instance.height + ')');
+      // logger.debug('Loaded texture ' + instance.filename + ' (' + instance.width + 'x' + instance.height + ')');
       return true;
     });
   }
@@ -438,7 +438,7 @@ Image.prototype.setSizeToScreenSize = function () {
 };
 
 Image.prototype.setDefaults = function () {
-  // loggerWarning("setTextureDefaults not implemented");
+  // logger.warn("setTextureDefaults not implemented");
   // setTextureDefaults(this.ptr);
 };
 

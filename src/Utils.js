@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loggerTrace, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { getSceneTimeFromStart } from './Player';
 import { Sync } from './Sync';
 import { Random } from './Random';
@@ -95,7 +95,7 @@ Utils.setMaterialProperties = function (animation) {
   }
 
   if (!animation.ref?.mesh) {
-    loggerWarning(
+    logger.warn(
       'No mesh found for material properties, cannot set material properties'
     );
     return;
@@ -106,10 +106,10 @@ Utils.setMaterialProperties = function (animation) {
       if (animation.material[map] && animation.material[map].texture) {
         const image = animation.material[map];
         if (image.texture && image.texture.length > 0) {
-          loggerTrace(`Setting material map Image ${image.filename}`);
+          logger.trace(`Setting material map Image ${image.filename}`);
           animation.material[map] = image.texture[0];
         } else {
-          loggerWarning(
+          logger.warn(
             `No texture found for material map Image ${image.filename}`
           );
         }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Font } from 'three/addons/loaders/FontLoader';
 import { TextGeometry } from 'three/addons/geometries/TextGeometry';
-import { loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { FileManager } from './FileManager';
 import { Settings } from './Settings';
 import { Instancer } from './Instancer';
@@ -62,7 +62,7 @@ Text.prototype.load = function (name) {
     try {
       Text.setFontFromCache(name, new Font(json));
     } catch (e) {
-      loggerWarning('Error loading Font file: ' + name + ' ' + e);
+      logger.warn('Error loading Font file: ' + name + ' ' + e);
       return false;
     }
     return true;

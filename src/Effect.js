@@ -1,12 +1,6 @@
 import { Loader } from './Loader';
 import { Player } from './Player';
-import {
-  loggerDebug,
-  loggerInfo,
-  loggerError,
-  loggerWarning,
-  windowSetTitle
-} from './Bindings';
+import { logger, windowSetTitle } from './Bindings';
 import { Music } from './Music';
 import { Sync } from './Sync';
 import { LoadingBar } from './LoadingBar';
@@ -42,7 +36,7 @@ async function processPromises(promises, startPercent, endPercent) {
         loadingBar.setPercent(percent);
       })
       .catch((err) => {
-        loggerInfo(
+        logger.info(
           `Promise failed in processing, ${i}/${promiseCount}: ${err}`
         );
       });
@@ -50,7 +44,7 @@ async function processPromises(promises, startPercent, endPercent) {
 
   while (promises.length > 0) {
     if (isStarted() === false) {
-      loggerInfo('Demo stopped, exiting asset loading');
+      logger.info('Demo stopped, exiting asset loading');
       stopDemo();
       return false;
     }
@@ -65,13 +59,13 @@ async function processPromises(promises, startPercent, endPercent) {
 
 Effect.init = function (effectName) {
   (async () => {
-    loggerDebug('Starting loading');
+    logger.debug('Starting loading');
     const toolClient = new ToolClient();
 
     const loadingBar = new LoadingBar();
     try {
       if (Effect.loading === true) {
-        loggerWarning(`Already loading ${effectName}! Ignoring init.`);
+        logger.warn(`Already loading ${effectName}! Ignoring init.`);
         return;
       }
       const now = new Date().getTime() / 1000;
@@ -172,7 +166,7 @@ Effect.init = function (effectName) {
               const diagnostics = programs[i].diagnostics;
               if (diagnostics && diagnostics.runnable === false) {
                 compileFailure = true;
-                loggerWarning(`Shader compilation failed: ${programs[i].name}`);
+                logger.warn(`Shader compilation failed: ${programs[i].name}`);
               }
             }
 
@@ -182,7 +176,7 @@ Effect.init = function (effectName) {
 
             Video.stop();
 
-            loggerDebug(
+            logger.debug(
               `Preloading ${steps} frames took ${Date.now() - now} ms`
             );
           }
@@ -198,21 +192,21 @@ Effect.init = function (effectName) {
         action = 'Not starting';
         stopDemo();
       }
-      loggerInfo(
+      logger.info(
         `${action} demo. Loading took ${(new Date().getTime() / 1000 - now).toFixed(2)} seconds`
       );
     } catch (error) {
       windowSetTitle('LOADING ERROR');
 
       if (error instanceof Error) {
-        loggerError(
+        logger.error(
           'Error in loading demo: ' +
             (error.message || '') +
             ', stack: ' +
             (error.stack || '')
         );
       } else {
-        loggerError('Error in loading demo');
+        logger.error('Error in loading demo');
       }
 
       stopDemo();

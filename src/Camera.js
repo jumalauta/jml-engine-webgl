@@ -62,13 +62,13 @@ Camera.prototype.setUpVector = function (x, y, z) {
 
 Camera.prototype.setPositionObject = function () {
   //throw new Error('setPositionObject not implemented');
-  // loggerDebug("setPositionObject not implemented");
+  // logger.debug("setPositionObject not implemented");
   // setCameraPositionObject(modelPtr);
 };
 
 Camera.prototype.setTargetObject = function () {
   //throw new Error('setTargetObject not implemented');
-  // loggerDebug("setTargetObject not implemented");
+  // logger.debug("setTargetObject not implemented");
   // setCameraTargetObject(modelPtr);
 };
 

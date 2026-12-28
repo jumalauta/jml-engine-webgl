@@ -1,4 +1,4 @@
-import { loggerDebug, loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 
 const Fullscreen = function () {
   return this.getInstance();
@@ -56,7 +56,7 @@ Fullscreen.prototype.toggleFullscreenCheckboxVisibility = function (visible) {
 // Unhandled Promise Rejection: NotAllowedError: The request is not allowed by the user agent or the platform in the current context, possibly because the user denied permission.
 Fullscreen.prototype.toggleFullscreen = function (fullscreen) {
   if (this.isFullscreenSupported() === false) {
-    loggerWarning('Fullscreen not supported');
+    logger.warn('Fullscreen not supported');
     return;
   }
 
@@ -77,11 +77,11 @@ Fullscreen.prototype.toggleFullscreen = function (fullscreen) {
       if (promise instanceof Promise) {
         promise
           .then(() => {
-            loggerDebug('Fullscreen entered');
+            logger.debug('Fullscreen entered');
             return true;
           })
           .catch(() => {
-            loggerWarning('Could not enter fullscreen');
+            logger.warn('Could not enter fullscreen');
             return false;
           });
       }
@@ -97,11 +97,11 @@ Fullscreen.prototype.toggleFullscreen = function (fullscreen) {
       if (promise instanceof Promise) {
         promise
           .then(() => {
-            loggerDebug('Fullscreen exited');
+            logger.debug('Fullscreen exited');
             return true;
           })
           .catch(() => {
-            loggerWarning('Could not exit fullscreen');
+            logger.warn('Could not exit fullscreen');
             return false;
           });
       }

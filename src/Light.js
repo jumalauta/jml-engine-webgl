@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RectAreaLightHelper } from 'three/addons/helpers/RectAreaLightHelper.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import { Image } from './Image';
-import { loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { Settings } from './Settings';
 
 const settings = new Settings();
@@ -26,7 +26,7 @@ const settings = new Settings();
 Settings.prototype.createLight = function(light) {
   const lightType = THREE[light.type + 'Light'];
   if (!lightType || !lightType.prototype instanceof THREE.Light) {
-    loggerWarning('Unsupported light type: ' + light.type);
+    logger.warn('Unsupported light type: ' + light.type);
     return;
   }
 
@@ -48,7 +48,7 @@ Settings.prototype.createLight = function(light) {
 
 const Light = function (animationDefinition) {
   /* if (typeof index != 'number' || index < 0 || index > 4) {
-        loggerError("Light index is incorrect. index:" + index);
+        logger.error("Light index is incorrect. index:" + index);
         return undefined;
     }
 
@@ -70,7 +70,7 @@ const Light = function (animationDefinition) {
 
   const LightType = THREE[lightDefinition.type + 'Light'];
   if (!LightType || (!LightType.prototype) instanceof THREE.Light) {
-    loggerWarning('Unsupported light type: ' + lightDefinition.type);
+    logger.warn('Unsupported light type: ' + lightDefinition.type);
     throw new Error(
       'Incorrect light definition: ' + JSON.stringify(lightDefinition)
     );
@@ -120,11 +120,11 @@ const Light = function (animationDefinition) {
           return true;
         })
         .catch(() => {
-          loggerWarning(`Image could not be loaded for light: ${filename}`);
+          logger.warn(`Image could not be loaded for light: ${filename}`);
           return false;
         });
     } else {
-      loggerWarning(`Unsupported image format ${filename}`);
+      logger.warn(`Unsupported image format ${filename}`);
     }
   }
 

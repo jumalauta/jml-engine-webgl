@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
-import { loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 import { Utils } from './Utils';
 
 const THREEAddons = {
@@ -377,7 +377,7 @@ Settings.prototype.createScene = function () {
 Settings.prototype.createCamera = function () {
   const CameraType = THREE[this.demo.camera.type + 'Camera'];
   if (!CameraType || (!CameraType.prototype) instanceof THREE.Camera) {
-    loggerWarning('Unsupported camera type: ' + this.demo.camera.type);
+    logger.warn('Unsupported camera type: ' + this.demo.camera.type);
     return;
   }
 
@@ -397,7 +397,7 @@ Settings.prototype.createCamera = function () {
 Settings.prototype.createLight = function (light) {
   const LightType = THREE[light.type + 'Light'];
   if (!LightType || (!LightType.prototype) instanceof THREE.Light) {
-    loggerWarning('Unsupported light type: ' + light.type);
+    logger.warn('Unsupported light type: ' + light.type);
     return;
   }
 
@@ -451,7 +451,7 @@ Settings.prototype.getMaterialClass = function (type) {
     THREEAddons[type + 'Material'];
 
   if (!materialClass || (!materialClass.prototype) instanceof THREE.Material) {
-    loggerWarning('Unsupported material type: ' + type);
+    logger.warn('Unsupported material type: ' + type);
     materialClass = THREE.MeshBasicMaterial;
   }
 

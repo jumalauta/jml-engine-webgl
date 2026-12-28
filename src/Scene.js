@@ -9,13 +9,7 @@ import { CubeMap } from './CubeMap';
 import { Light } from './Light';
 import { Camera } from './Camera';
 import { ToolUi } from './ToolUi';
-import {
-  windowSetTitle,
-  loggerError,
-  loggerInfo,
-  loggerDebug,
-  loggerWarning
-} from './Bindings';
+import { windowSetTitle, logger } from './Bindings';
 import { Settings } from './Settings';
 
 import * as THREE from 'three';
@@ -59,8 +53,8 @@ Scene.prototype.setAnimationError = function (
 ) {
   windowSetTitle(errorType + ' ERROR');
   animationDefinition.error = errorMessage;
-  loggerError(errorType + ' ERROR: ' + errorMessage);
-  // loggerError('ERROR JSON: ' + JSON.stringify(animationDefinition, null, 2));
+  logger.error(errorType + ' ERROR: ' + errorMessage);
+  // logger.error('ERROR JSON: ' + JSON.stringify(animationDefinition, null, 2));
 };
 
 Scene.prototype.preprocess3dCoordinateAnimation = function (
@@ -514,13 +508,13 @@ Scene.prototype.preloadMaterialProperties = function (
           filename = mapValue;
           image = new Image();
         } else {
-          loggerWarning(
+          logger.warn(
             `Unsupported map value for material '${map}': ${JSON.stringify(mapValue)}`
           );
         }
 
         if (image && image.isFileSupported(filename)) {
-          loggerDebug(`Preloading material '${map}': ${filename}`);
+          logger.debug(`Preloading material '${map}': ${filename}`);
           promises.push(image.load(filename, true));
           animationDefinition.material[map] = image;
         }
@@ -847,7 +841,7 @@ Scene.prototype.getParentObject = function (
           if (childMesh) {
             animationDefinition.ref.setParent(childMesh);
           } else {
-            loggerInfo(
+            logger.info(
               `Parent object ${animationDefinition.parent} child object not found: ${animationDefinition.parent}`
             );
           }
@@ -855,7 +849,7 @@ Scene.prototype.getParentObject = function (
           return parent.ref.mesh;
         }
       } else {
-        loggerInfo(`Parent object not found: ${animationDefinition.parent}`);
+        logger.info(`Parent object not found: ${animationDefinition.parent}`);
       }
     }
   }

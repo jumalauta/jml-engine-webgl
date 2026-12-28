@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RectAreaLightHelper } from 'three/addons/helpers/RectAreaLightHelper.js';
 import { ViewHelper } from 'three/addons/helpers/ViewHelper.js';
-import { loggerInfo } from './Bindings';
+import { logger } from './Bindings';
 import { Settings } from './Settings';
 
 const settings = new Settings();
@@ -59,7 +59,7 @@ SceneHelpers.prototype.isCameraHelpersEnabled = function () {
 
 SceneHelpers.prototype.setLightHelpersEnabled = function (enabled) {
   settings.tool.helpers.lights = enabled;
-  loggerInfo(`Light helpers ${enabled === true ? 'shown' : 'hidden'}`);
+  logger.info(`Light helpers ${enabled === true ? 'shown' : 'hidden'}`);
 };
 
 SceneHelpers.prototype.isGridEnabled = function () {
@@ -68,7 +68,7 @@ SceneHelpers.prototype.isGridEnabled = function () {
 
 SceneHelpers.prototype.setGridEnabled = function (enabled) {
   settings.tool.helpers.grid = enabled;
-  loggerInfo(`Grid ${enabled === true ? 'shown' : 'hidden'}`);
+  logger.info(`Grid ${enabled === true ? 'shown' : 'hidden'}`);
 };
 
 SceneHelpers.prototype.isCameraDirectionIndicatorEnabled = function () {
@@ -80,7 +80,7 @@ SceneHelpers.prototype.isCameraDirectionIndicatorEnabled = function () {
 
 SceneHelpers.prototype.setCameraDirectionIndicatorEnabled = function (enabled) {
   settings.tool.helpers.cameraDirectionIndicator = enabled;
-  loggerInfo(
+  logger.info(
     `Camera direction indicator ${enabled === true ? 'shown' : 'hidden'}`
   );
 };
@@ -90,7 +90,7 @@ SceneHelpers.prototype.setCameraHelpersEnabled = function (enabled) {
   if (!settings.tool.helpers.cameras) {
     this.releaseDemoCameraProxies();
   }
-  loggerInfo(`Camera helpers ${enabled === true ? 'shown' : 'hidden'}`);
+  logger.info(`Camera helpers ${enabled === true ? 'shown' : 'hidden'}`);
 };
 
 SceneHelpers.prototype.getDemoCameraProxy = function (demoCamera) {

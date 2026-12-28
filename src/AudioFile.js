@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loggerDebug, loggerError } from './Bindings';
+import { logger } from './Bindings';
 import { Timer } from './Timer';
 import { FileManager } from './FileManager';
 
@@ -37,7 +37,7 @@ AudioFile.prototype.load = function (url) {
   const instance = this;
   return new Promise((resolve, reject) => {
     if (instance.duration) {
-      loggerDebug(
+      logger.debug(
         'Loaded AudioFile from cache ' +
           path +
           ' (length ' +
@@ -59,14 +59,14 @@ AudioFile.prototype.load = function (url) {
         instance.audio.setVolume(instance.volume);
         instance.audio.setLoop(instance.loop);
         instance.duration = buffer.duration;
-        loggerDebug(
+        logger.debug(
           'Loaded AudioFile ' + path + ' (length ' + instance.duration + 's)'
         );
         resolve(instance);
       },
       undefined,
       function (err) {
-        loggerError(`Failed to load AudioFile ${path}: ${err}`);
+        logger.error(`Failed to load AudioFile ${path}: ${err}`);
         instance.error = true;
         reject(err);
       }

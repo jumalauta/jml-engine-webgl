@@ -3,12 +3,7 @@ import * as THREE from 'three';
 import { TTFLoader } from 'three/addons/loaders/TTFLoader';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader';
-import {
-  loggerTrace,
-  loggerDebug,
-  loggerInfo,
-  loggerWarning
-} from './Bindings';
+import { logger } from './Bindings';
 import { Image } from './Image';
 import { Text } from './Text';
 import { Model } from './Model';
@@ -68,11 +63,11 @@ FileManager.prototype.waitForFilesToLoad = async function () {
 
   return Promise.all(promises)
     .then(() => {
-      loggerTrace('All files loaded: ' + promises.length);
+      logger.trace('All files loaded: ' + promises.length);
       return true;
     })
     .catch((e) => {
-      loggerWarning('Encountered issues when loading files: ' + e);
+      logger.warn('Encountered issues when loading files: ' + e);
       return false;
     });
 };
@@ -103,7 +98,7 @@ FileManager.prototype.stopWatchFileChanges = async function () {
     const toolClient = new ToolClient();
     await toolClient.request('fs.stopWatch');
   } catch (e) {
-    loggerInfo('Failed to stop file watching: ' + e);
+    logger.info('Failed to stop file watching: ' + e);
   }
 };
 
@@ -130,7 +125,7 @@ FileManager.prototype.loadJavaScriptFile = async function (filePath) {
       script.innerHTML += `\n//# sourceURL=${path}?t=${cacheBuster}`;
 
       script.onerror = () => {
-        loggerWarning(`Failed to load script: ${path}`);
+        logger.warn(`Failed to load script: ${path}`);
         reject(`Failed to load script: ${path}`);
       };
 
@@ -144,12 +139,10 @@ FileManager.prototype.loadJavaScriptFile = async function (filePath) {
       script.setAttribute('data-file-path', path);
       document.head.appendChild(script);
 
-      loggerDebug(`Loaded JavaScript file: ${path}`);
+      logger.debug(`Loaded JavaScript file: ${path}`);
       resolve(preprocessedCode);
     } catch (error) {
-      loggerWarning(
-        `Failed to load JavaScript file: ${path} - ${error.message}`
-      );
+      logger.warn(`Failed to load JavaScript file: ${path} - ${error.message}`);
       reject(error);
     }
   });
@@ -340,12 +333,12 @@ FileManager.prototype._isJavaScriptDeclarationLine = function (line) {
 FileManager.prototype.loadUpdatedFiles = async function () {
   for (const filePath of this.needsUpdateFiles) {
     if (this.getFileFromCache(filePath)) {
-      loggerTrace('File updated: ' + filePath);
+      logger.trace('File updated: ' + filePath);
       if (filePath.toUpperCase().endsWith('.JS')) {
         try {
           await this.loadJavaScriptFile(filePath);
         } catch (e) {
-          loggerWarning('Error loading JavaScript file: ' + filePath + ' ' + e);
+          logger.warn('Error loading JavaScript file: ' + filePath + ' ' + e);
         }
       }
     }
@@ -390,7 +383,7 @@ FileManager.prototype.updateReferences = function (filePath) {
           updated = true;
         }
       } else {
-        loggerDebug(
+        logger.debug(
           `Unrecognized reference type for: ${path} - ${ref.constructor?.name}`
         );
       }
@@ -406,14 +399,14 @@ FileManager.prototype.setFileChanged = function (
   diffContent
 ) {
   if (!content) {
-    loggerTrace(`File changed but no content provided: ${filePath}`);
+    logger.trace(`File changed but no content provided: ${filePath}`);
     return;
   }
 
-  loggerInfo(`File changed: ${filePath}`);
+  logger.info(`File changed: ${filePath}`);
 
   if (diffContent) {
-    loggerInfo(`File change diff: ${filePath}\n${diffContent}`);
+    logger.info(`File change diff: ${filePath}\n${diffContent}`);
   }
 
   const data = atob(content);
@@ -488,23 +481,23 @@ FileManager.prototype.processPromise = function (
       if (callback(instance, data)) {
         rejectPromise = false;
       } else {
-        loggerWarning('Callback failed');
+        logger.warn('Callback failed');
       }
     } catch (e) {
-      loggerWarning(`Received exception: ${e}`);
+      logger.warn(`Received exception: ${e}`);
     }
   } else {
     rejectPromise = false;
   }
 
   if (!rejectPromise) {
-    loggerDebug(
+    logger.debug(
       `${this.getInstanceName(instance)} file(s) loaded: ${filePathString}`
     );
     rejectPromise = false;
     resolve(data);
   } else {
-    loggerWarning(
+    logger.warn(
       `${this.getInstanceName(instance)} file(s) could not be loaded: ${filePathString}`
     );
 
@@ -565,7 +558,7 @@ FileManager.prototype.loadFiles = function (filePaths, instance, callback) {
         return true;
       })
       .catch((e) => {
-        loggerWarning(
+        logger.warn(
           `File(s) could not be loaded: ${filePaths.join(', ')}: ${e}`
         );
         reject(e);
@@ -601,7 +594,7 @@ FileManager.prototype.monitorFile = function (filePath) {
       const toolClient = new ToolClient();
       toolClient.notify('fs.monitorFile', { path: filePath });
     } catch (err) {
-      loggerDebug(`Failed to start monitoring file: ${filePath}`, err);
+      logger.debug(`Failed to start monitoring file: ${filePath}`, err);
     }
   }
 };
@@ -649,7 +642,7 @@ FileManager.prototype.load = function (filePath, instance, callback) {
           return;
         }
       } catch (err) {
-        loggerWarning(`Failed to load file: ${filePath}: ${err}`);
+        logger.warn(`Failed to load file: ${filePath}: ${err}`);
         reject(instance);
       }
 
@@ -697,8 +690,8 @@ FileManager.prototype.load = function (filePath, instance, callback) {
           (instanceName === 'Image' &&
             path.endsWith(`/${settings.demo.music.spectogramFile}`)) ||
           path == './playlist.js'
-            ? loggerInfo
-            : loggerWarning;
+            ? logger.info
+            : logger.warn;
         logMethod(`${instanceName} file could not be loaded: ${path}`, err);
         if (instance) {
           instance.error = true;

@@ -1,5 +1,5 @@
 import { Utils } from './Utils';
-import { loggerWarning } from './Bindings';
+import { logger } from './Bindings';
 
 /*
   Maps shader uniform definitions to tool UI (Tweakpane) field descriptors.
@@ -319,7 +319,7 @@ ShaderUi.prototype.createField = function (variable, key) {
   }
 
   if (numbers.length > VECTOR_COMPONENTS.length) {
-    loggerWarning(
+    logger.warn(
       `Uniform '${variable.name}' has ${numbers.length} components, no tool UI created for it`
     );
     return undefined;
@@ -357,7 +357,7 @@ ShaderUi.prototype.isColorField = function (variable, ui, type, numbers) {
   }
 
   if (numbers.length !== 3 && numbers.length !== 4) {
-    loggerWarning(
+    logger.warn(
       `Uniform '${variable.name}' has ${numbers.length} components, cannot be used as a color in tool UI`
     );
     return false;
