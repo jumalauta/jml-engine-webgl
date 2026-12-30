@@ -97,6 +97,11 @@ export const logger = {
 window.DemoEngine = window.DemoEngine || {};
 window.DemoEngine.logger = logger;
 
+export function resetDemoState() {
+  window.DemoEngine.state = {};
+}
+resetDemoState();
+
 let windowTitle = '';
 export function windowSetTitle(title) {
   windowTitle = title;

@@ -1,6 +1,7 @@
 import { Effect } from './Effect';
 import {
   logger,
+  resetDemoState,
   windowSetTitle,
   windowSetTitleTime,
   showAlertBanner
@@ -124,6 +125,7 @@ function clearCache() {
     if (select.value) {
       setDemoPathPrefix(select.value);
     }
+    resetDemoState();
     javaScriptFile.load('Demo.js').catch(() => {
       windowSetTitle('LOADING ERROR');
       logger.error('Could not load demo');
