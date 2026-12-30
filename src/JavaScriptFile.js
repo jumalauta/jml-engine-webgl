@@ -5,8 +5,11 @@ const JavaScriptFile = function () {};
 JavaScriptFile.prototype.load = function (filename) {
   this.filename = filename;
   const fileManager = new FileManager();
-  return fileManager.load(filename, this, () => {
-    return true;
+  return fileManager.resolveFile(filename).then((resolvedFilename) => {
+    this.filename = resolvedFilename;
+    return fileManager.load(resolvedFilename, this, () => {
+      return true;
+    });
   });
 };
 

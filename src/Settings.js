@@ -36,6 +36,7 @@ Settings.prototype.asJson = function () {
 Settings.prototype.init = function () {
   this.engine = {
     demoPathPrefix: 'data/', // default demo project root
+    relativePaths: true, // true = '/' is demo root, './' is script directory, no prefix prefers script directory, false = always demo root
     tool: true, // true = enable tool mode, false = player mode
     pauseOnInvisibility: true, // Pause demo if tab is not visible
     fileWatchInterval: 250, // Interval in milliseconds to check for file changes

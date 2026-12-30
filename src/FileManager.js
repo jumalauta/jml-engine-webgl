@@ -9,6 +9,7 @@ import { Text } from './Text';
 import { Model } from './Model';
 import { ToolClient } from './ToolClient';
 import { Settings } from './Settings';
+import { Utils } from './Utils';
 
 import embeddedDefaultFsUrl from './_embedded/default.fs?url';
 import embeddedDefaultVsUrl from './_embedded/default.vs?url';
@@ -43,6 +44,7 @@ FileManager.prototype.getInstance = function () {
 FileManager.prototype.clearCache = function () {
   this.files = {};
   this.fileReferences = {};
+  this.fileExists = {};
   this.promises = [];
   Text.clearCache();
 };
@@ -64,7 +66,7 @@ FileManager.prototype.waitForFilesToLoad = async function () {
   return Promise.all(promises)
     .then(() => {
       logger.trace('All files loaded: ' + promises.length);
-      return true;
+      return this.waitForFilesToLoad();
     })
     .catch((e) => {
       logger.warn('Encountered issues when loading files: ' + e);
@@ -121,8 +123,20 @@ FileManager.prototype.loadJavaScriptFile = async function (filePath) {
 
       const script = document.createElement('script');
       script.type = 'text/javascript';
-      script.innerHTML = preprocessedCode;
-      script.innerHTML += `\n//# sourceURL=${path}?t=${cacheBuster}`;
+      const sourceUrl = `${path}?t=${cacheBuster}`;
+      const blobUrl = URL.createObjectURL(
+        new Blob([`${preprocessedCode}\n//# sourceURL=${sourceUrl}`], {
+          type: 'text/javascript'
+        })
+      );
+      Utils.scriptUrls[blobUrl] = sourceUrl;
+      script.src = blobUrl;
+
+      script.onload = () => {
+        URL.revokeObjectURL(blobUrl);
+        logger.debug(`Loaded JavaScript file: ${path}`);
+        resolve(preprocessedCode);
+      };
 
       script.onerror = () => {
         logger.warn(`Failed to load script: ${path}`);
@@ -138,9 +152,6 @@ FileManager.prototype.loadJavaScriptFile = async function (filePath) {
 
       script.setAttribute('data-file-path', path);
       document.head.appendChild(script);
-
-      logger.debug(`Loaded JavaScript file: ${path}`);
-      resolve(preprocessedCode);
     } catch (error) {
       logger.warn(`Failed to load JavaScript file: ${path} - ${error.message}`);
       reject(error);
@@ -331,6 +342,8 @@ FileManager.prototype._isJavaScriptDeclarationLine = function (line) {
 };
 
 FileManager.prototype.loadUpdatedFiles = async function () {
+  this.fileExists = {};
+
   for (const filePath of this.needsUpdateFiles) {
     if (this.getFileFromCache(filePath)) {
       logger.trace('File updated: ' + filePath);
@@ -509,13 +522,68 @@ FileManager.prototype.processPromise = function (
 };
 
 FileManager.prototype.getPath = function (filePath) {
-  if (filePath.startsWith('src/') || filePath.startsWith('public/')) {
-    return filePath.replace(/^(src|public)\//, '');
+  if (filePath.startsWith('/')) {
+    return settings.engine.demoPathPrefix + filePath.substring(1);
   }
 
   if (!filePath.startsWith('_embedded/') && !filePath.startsWith('./')) {
     return settings.engine.demoPathPrefix + filePath;
   }
+  return filePath;
+};
+
+FileManager.prototype.checkFileExists = function (filePath) {
+  const path = this.getPath(filePath);
+  if (!this.fileExists[path]) {
+    const abortController = new AbortController();
+    this.fileExists[path] = fetch(path, { signal: abortController.signal })
+      .then((response) => {
+        abortController.abort();
+        const contentType = response.headers.get('content-type') || '';
+        return response.ok && !contentType.startsWith('text/html');
+      })
+      .catch(() => false);
+  }
+
+  return this.fileExists[path];
+};
+
+FileManager.prototype.isScriptRelative = function (filePath, scriptDirectory) {
+  return (
+    settings.engine.relativePaths &&
+    scriptDirectory !== undefined &&
+    !!filePath &&
+    !/^(_embedded)?\//.test(filePath) &&
+    !/\.(fbo|map)$/.test(filePath)
+  );
+};
+
+FileManager.prototype.resolveFile = async function (
+  filePath,
+  scriptDirectory = Utils.getCallerDirectory()
+) {
+  if (filePath?.startsWith('/')) {
+    return filePath.substring(1);
+  }
+
+  if (!this.isScriptRelative(filePath, scriptDirectory)) {
+    return filePath;
+  }
+
+  if (filePath.startsWith('./')) {
+    return scriptDirectory + filePath.substring(2);
+  }
+
+  if (scriptDirectory === '' || filePath.startsWith(scriptDirectory)) {
+    return filePath;
+  }
+
+  const scriptRelativePath = scriptDirectory + filePath;
+  if (await this.checkFileExists(scriptRelativePath)) {
+    logger.trace(`Resolved file ${filePath} to ${scriptRelativePath}`);
+    return scriptRelativePath;
+  }
+
   return filePath;
 };
 

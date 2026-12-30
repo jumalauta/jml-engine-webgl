@@ -114,7 +114,7 @@ const Light = function (animationDefinition) {
     const image = new Image();
     if (image.isFileSupported(filename)) {
       image
-        .load(filename, false)
+        .load(filename, false, animationDefinition.scriptDirectory)
         .then(() => {
           light.map = image.texture[0];
           return true;

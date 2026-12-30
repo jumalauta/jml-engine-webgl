@@ -27,6 +27,7 @@ const Text = function (animationDefinition) {
   this.perspective2d = animationDefinition.perspective !== '3d';
   this.instancer = new Instancer(this, animationDefinition.instancer);
   this.group = new THREE.Group();
+  this.resolvedFonts = {};
 };
 
 Text.fonts = {};
@@ -43,12 +44,19 @@ Text.setFontFromCache = function (filePath, data) {
 };
 
 Text.prototype.load = function (name) {
-  const instance = this;
-
   if (!name.toUpperCase().endsWith('.TTF')) {
     // To ensure best possible cross-browser and engine support, supported file formats are being restricted
     throw new Error('Unsupported font format ' + name);
   }
+
+  return new FileManager().resolveFile(name).then((resolvedName) => {
+    this.resolvedFonts[name] = resolvedName;
+    return this.loadFile(resolvedName);
+  });
+};
+
+Text.prototype.loadFile = function (name) {
+  const instance = this;
 
   if (Text.getFontFromCache(name)) {
     return new Promise((resolve) => {
@@ -70,7 +78,7 @@ Text.prototype.load = function (name) {
 };
 
 Text.prototype.setFont = function (name) {
-  this.font = Text.getFontFromCache(name);
+  this.font = Text.getFontFromCache(this.resolvedFonts[name] || name);
 };
 
 Text.prototype.createMaterial = function () {
