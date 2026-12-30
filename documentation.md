@@ -1233,6 +1233,21 @@ Demo.prototype.someNewFunction = function() {
 }
 ```
 
+#### Global variables
+
+Use `DemoEngine.state` for variables that are shared between animations, functions and JavaScript files. It works like `window`, but it can't conflict with browser or engine variables. The engine clears it when the demo is reloaded or changed.
+
+```JavaScript
+DemoEngine.state.beat = 60 / 120; // instead of window.beat = 60 / 120;
+
+Demo.prototype.init = function () {
+  this.loader.addAnimation({
+    image: 'image.png',
+    duration: 8 * DemoEngine.state.beat
+  });
+};
+```
+
 ## Exporting animations
 
 ### Adding new animations
