@@ -54,6 +54,10 @@ export function clearThreeObject(obj) {
     disposeList[obj.geometry.uuid] = obj.geometry;
   }
 
+  if (obj.shadow) {
+    obj.shadow.dispose();
+  }
+
   if (obj.material) {
     const materials = Array.isArray(obj.material)
       ? obj.material
@@ -63,6 +67,12 @@ export function clearThreeObject(obj) {
       Object.keys(material).forEach((key) => {
         if (material[key] && typeof material[key].dispose === 'function') {
           disposeList[material[key].uuid] = material[key];
+        }
+      });
+
+      Object.values(material.uniforms || {}).forEach(({ value }) => {
+        if (value?.isTexture) {
+          disposeList[value.uuid] = value;
         }
       });
 

@@ -131,6 +131,13 @@ Image.prototype.setTextureProperties = function () {
       ...customTextureProperties
     };
     settings.toThreeJsProperties(textureProperties, texture);
+
+    if (
+      texture.image instanceof HTMLImageElement &&
+      [THREE.NearestFilter, THREE.LinearFilter].includes(texture.minFilter)
+    ) {
+      texture.generateMipmaps = false;
+    }
   });
 };
 
