@@ -231,6 +231,18 @@ Shader.prototype.createMaterial = function (
 };
 
 Shader.prototype.load = function () {
+  const fileManager = new FileManager();
+  return Promise.all([
+    fileManager.resolveFile(this.vertexShaderUrl),
+    fileManager.resolveFile(this.fragmentShaderUrl)
+  ]).then(([vertexShaderUrl, fragmentShaderUrl]) => {
+    this.vertexShaderUrl = vertexShaderUrl;
+    this.fragmentShaderUrl = fragmentShaderUrl;
+    return this.loadFiles();
+  });
+};
+
+Shader.prototype.loadFiles = function () {
   const instance = this;
 
   const fileManager = new FileManager();

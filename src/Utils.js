@@ -457,6 +457,28 @@ Utils.createTraceInfo = function () {
   return undefined;
 };
 
+Utils.scriptUrls = {};
+
+Utils.getCallerDirectory = function () {
+  const stackTraceLimit = Error.stackTraceLimit;
+  Error.stackTraceLimit = 50;
+  const stackLines = (new Error().stack || '')
+    .replace(/blob:\S+\/[\w-]{36}/g, (url) => Utils.scriptUrls[url] || url)
+    .split('\n');
+  Error.stackTraceLimit = stackTraceLimit;
+
+  const prefix = settings.engine.demoPathPrefix;
+  const line = stackLines.find(
+    (line) => line.includes(prefix) && line.includes('.js?t=')
+  );
+  if (!line) {
+    return undefined;
+  }
+
+  const file = line.split(prefix)[1].split('?')[0];
+  return file.substring(0, file.lastIndexOf('/') + 1);
+};
+
 const Constants = function () {};
 
 Constants.Align = {

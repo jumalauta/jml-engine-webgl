@@ -31,6 +31,12 @@ AudioFile.prototype.load = function (url) {
     throw new Error('Unsupported AudioFile format ' + url);
   }
 
+  return new FileManager().resolveFile(url).then((resolvedUrl) => {
+    return this.loadFile(resolvedUrl);
+  });
+};
+
+AudioFile.prototype.loadFile = function (url) {
   const fileManager = new FileManager();
   const path = fileManager.getPath(url);
 

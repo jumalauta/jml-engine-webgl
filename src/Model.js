@@ -408,6 +408,18 @@ Model.prototype.load = function (filename) {
     });
   }
 
+  if (!/\.(obj|gltf|glb)$/i.test(filename)) {
+    throw new Error('Fileformat not supported: ' + filename);
+  }
+
+  return new FileManager().resolveFile(filename).then((resolvedFilename) => {
+    this.filename = resolvedFilename;
+    return this.loadFile();
+  });
+};
+
+Model.prototype.loadFile = function () {
+  const instance = this;
   const fileManager = new FileManager();
   const path = fileManager.getPath(this.filename);
 

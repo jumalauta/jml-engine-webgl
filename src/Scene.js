@@ -542,6 +542,10 @@ Scene.prototype.addAnimation = function (animationDefinitions) {
       Utils.addTraceInfo(animationDefinition);
     }
 
+    if (animationDefinition.light?.texture) {
+      animationDefinition.scriptDirectory = Utils.getCallerDirectory();
+    }
+
     const promises = [];
     this.preloadMaterialProperties(animationDefinition, promises);
 

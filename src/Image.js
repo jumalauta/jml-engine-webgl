@@ -6,6 +6,7 @@ import { Settings } from './Settings';
 import { Video } from './Video';
 import { CubeMap } from './CubeMap';
 import { Instancer } from './Instancer';
+import { Utils } from './Utils';
 import vertexShader3dData from './_embedded/default.vs?raw';
 import vertexShader3dBillboardData from './_embedded/billboard.vs?raw';
 import vertexShader2dData from './_embedded/default2d.vs?raw';
@@ -206,13 +207,25 @@ Image.prototype.loadCustomSync = function (
   }
 };
 
-Image.prototype.load = async function (filenames, noGenerate) {
+Image.prototype.load = async function (
+  filenames,
+  noGenerate,
+  scriptDirectory = Utils.getCallerDirectory()
+) {
   if (typeof filenames === 'string') {
     filenames = [filenames];
   }
 
   for (let i = 0; i < filenames.length; i++) {
-    await this.loadTexture(filenames[i]);
+    let filename = filenames[i];
+    const fileManager = new FileManager();
+    if (
+      !customImages[filename] &&
+      fileManager.isScriptRelative(filename, scriptDirectory)
+    ) {
+      filename = await fileManager.resolveFile(filename, scriptDirectory);
+    }
+    await this.loadTexture(filename);
   }
 
   this.setTextureProperties();

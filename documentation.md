@@ -25,6 +25,18 @@ appendDemoToPlaylist('New project','data/demo-project-20xx/');
 appendDemoToPlaylist('Point of No Return','data/demo-jml-ponr/');
 ```
 
+## File paths
+
+The prefix of a file path tells where the file is loaded from. For example, when used in `sceneTvWall/tvWall.js`:
+
+| Path | Location | Loaded file |
+|------|----------|-------------|
+| `/tv.obj` | Demo root directory (where `Demo.js` is) | `tv.obj` |
+| `./tv.obj` | Directory of the JavaScript file | `sceneTvWall/tv.obj` |
+| `tv.obj` | Directory of the JavaScript file, or demo root if the file is not found there | `sceneTvWall/tv.obj` or `tv.obj` |
+
+`settings.engine.relativePaths = false;` restores the old (<= v3.9.0) engine logic, where paths are always relative to the demo root.
+
 ## Optimize project size
 
 - Use OxiPNG to optimize PNG file size: `find . -type f -name '*.png'|xargs -I {} oxipng -o max --strip safe {}`
