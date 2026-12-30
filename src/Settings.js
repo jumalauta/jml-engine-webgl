@@ -42,6 +42,7 @@ Settings.prototype.init = function () {
     fileWatchInterval: 250, // Interval in milliseconds to check for file changes
     preload: true, // Preload all resources before starting the demo, for quicker demo development it's recommended to set this to false
     preloadSteps: undefined, // preload calculation of the demo, defaults to render frame every 0.5s during loading
+    optimizeMemory: true, // true = free shadow maps of hidden scenes to save memory
     enabledLogLevels: ['trace', 'debug', 'info', 'warn', 'error'], // enabled log levels you can see in Browser Console
     bannerLogLevels: ['warn', 'error'], // log levels that will be displayed in the alert banner when in tool mode
     webDemoExe: false, // true = build for a native player: WebDemoRune (release-rune.sh) or WebDemoExe

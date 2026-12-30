@@ -866,6 +866,13 @@ Player.prototype.setAnimationVisibility = function (animation, visible) {
   if (animation.ref && this.is3dObject(animation.ref.mesh)) {
     animation.ref.mesh.visible = visible;
   }
+  if (
+    settings.engine.optimizeMemory &&
+    !visible &&
+    animation.type === 'scene'
+  ) {
+    this.loader.scenes[animation.scene.name]?.disposeShadowMaps();
+  }
   if (animation.props) {
     Object.values(animation.props).forEach((value) => {
       if (this.is3dObject(value)) {

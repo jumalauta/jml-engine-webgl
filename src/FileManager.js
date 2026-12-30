@@ -22,6 +22,7 @@ import embeddedDefaultTransparentPngUrl from './_embedded/defaultTransparent.png
 import embeddedDefaultWhitePngUrl from './_embedded/defaultWhite.png?url';
 import embeddedTestUvMapPngUrl from './_embedded/testUvMap.png?url';
 import { Shader } from './Shader';
+import { SharedTextureLoader } from './SharedTextureLoader';
 
 THREE.Cache.enabled = true;
 
@@ -679,7 +680,7 @@ FileManager.prototype.load = function (filePath, instance, callback) {
 
     let assetLoaderClass = THREE.FileLoader;
     if (instance instanceof Image) {
-      assetLoaderClass = THREE.TextureLoader;
+      assetLoaderClass = SharedTextureLoader;
     } else if (instance instanceof Text) {
       assetLoaderClass = TTFLoader;
     } else if (instance instanceof Model) {

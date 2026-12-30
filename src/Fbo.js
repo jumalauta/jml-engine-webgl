@@ -40,11 +40,10 @@ Fbo.getFbos = function () {
 
 Fbo.clear = function () {
   for (const key in fbos) {
-    // const fbo = fbos[key]
-    //  FIXME implement proper dispose
     const fbo = fbos[key];
     clearThreeObject(fbo.scene);
     clearThreeObject(fbo.camera);
+    fbo.target.dispose();
     delete fbos[key];
   }
 };

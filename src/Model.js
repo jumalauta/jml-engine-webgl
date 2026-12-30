@@ -17,6 +17,7 @@ import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils';
 const settings = new Settings();
 
 const cache = {};
+const loading = {};
 
 const Model = function (animationDefinition) {
   this.ptr = undefined;
@@ -33,6 +34,8 @@ const Model = function (animationDefinition) {
   this.receiveShadow = animationDefinition.receiveShadow ?? this.castShadow;
   this.additive = animationDefinition.additive === true;
   this.instancer = new Instancer(this, animationDefinition.instancer);
+  this.customProcessing =
+    animationDefinition.objectOnLoadFunction !== undefined;
 
   if (animationDefinition.cubeMap) {
     this.cubeMap = new CubeMap(animationDefinition.cubeMap);
@@ -42,7 +45,7 @@ const Model = function (animationDefinition) {
 Model.prototype.getCacheKey = function (path) {
   const instancerDefinition = this.instancer?.instancer;
   if (!instancerDefinition) {
-    return `${path}|instancer:none`;
+    return `${path}|instancer:none${this.customProcessing ? '|custom' : ''}`;
   }
 
   return `${path}|instancer:${instancerDefinition.count ?? 1}`;
@@ -419,6 +422,23 @@ Model.prototype.load = function (filename) {
 };
 
 Model.prototype.loadFile = function () {
+  if (this.instancer.instancer || this.customProcessing) {
+    return this.loadFileData();
+  }
+
+  const cacheKey = this.getCacheKey(new FileManager().getPath(this.filename));
+  if (loading[cacheKey]) {
+    const loadFile = () => this.loadFile();
+    return loading[cacheKey].then(loadFile, loadFile);
+  }
+
+  loading[cacheKey] = this.loadFileData().finally(() => {
+    delete loading[cacheKey];
+  });
+  return loading[cacheKey];
+};
+
+Model.prototype.loadFileData = function () {
   const instance = this;
   const fileManager = new FileManager();
   const path = fileManager.getPath(this.filename);

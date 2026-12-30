@@ -1362,6 +1362,16 @@ Scene.prototype.deinitAnimation = function () {
   Utils.setActiveAnimation(null);
 };
 
+Scene.prototype.disposeShadowMaps = function () {
+  Object.values(this.animationLayers)
+    .flat()
+    .forEach((animation) => {
+      if (animation.type === 'light') {
+        animation.ref?.mesh?.shadow?.dispose();
+      }
+    });
+};
+
 Scene.prototype.clear = function () {
   this.animationLayers = {};
   this.renderScene = [];
