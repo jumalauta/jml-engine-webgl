@@ -389,6 +389,8 @@ Shader.setSourceMaterialPropertiesToShader = function (animationDefinition) {
 
   const propertiesToCopy = [
     'blending',
+    'blendSrcAlpha',
+    'blendDstAlpha',
     'depthTest',
     'depthWrite',
     'transparent',

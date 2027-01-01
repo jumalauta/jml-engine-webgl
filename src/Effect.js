@@ -105,6 +105,8 @@ Effect.init = function (effectName) {
         }
       }
 
+      settings.checkVersion();
+
       if (effect.postInit !== undefined) {
         effect.postInit();
       }
