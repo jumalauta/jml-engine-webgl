@@ -218,8 +218,8 @@ Effect.init = function (effectName) {
       loadingBar.setPercent(1.0);
 
       const time = settings.engine.startTime || 0;
-      startAnimate(time);
       settings.engine.startTime = 0;
+      startAnimate(time);
     }
   })();
 };
