@@ -434,6 +434,10 @@ FileManager.prototype.setFileChanged = function (
   THREE.Cache.remove('file:' + loaderPath);
   THREE.Cache.remove('image:' + loaderPath);
 
+  if (/\.(obj|mtl|gltf|glb)$/i.test(filePath)) {
+    Model.clearCache();
+  }
+
   this.setFileFromCache(filePath, data);
   this.setFileNeedsUpdate(filePath);
 

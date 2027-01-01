@@ -42,6 +42,10 @@ const Model = function (animationDefinition) {
   }
 };
 
+Model.clearCache = function () {
+  Object.keys(cache).forEach((key) => delete cache[key]);
+};
+
 Model.prototype.getCacheKey = function (path) {
   const instancerDefinition = this.instancer?.instancer;
   if (!instancerDefinition) {
@@ -452,10 +456,13 @@ Model.prototype.loadFileData = function () {
     });
   }
 
+  fileManager.monitorFile(this.filename);
+
   if (this.filename.toUpperCase().endsWith('.OBJ')) {
     const materialFilename = this.filename
       .replace('.obj', '.mtl')
       .replace('.OBJ', '.MTL');
+    fileManager.monitorFile(materialFilename);
 
     return new Promise((resolve, reject) => {
       const mtlLoader = new MTLLoader();
