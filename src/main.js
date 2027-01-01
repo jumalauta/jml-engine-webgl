@@ -13,6 +13,7 @@ import { FileManager } from './FileManager';
 import { JavaScriptFile } from './JavaScriptFile';
 import { Timer } from './Timer';
 import { Settings } from './Settings';
+import { Sync } from './Sync';
 import { Music } from './Music';
 import { Fullscreen } from './Fullscreen';
 import { Utils } from './Utils';
@@ -126,6 +127,7 @@ function clearCache() {
       setDemoPathPrefix(select.value);
     }
     resetDemoState();
+    Sync.resetInterpolations();
     javaScriptFile.load('Demo.js').catch(() => {
       windowSetTitle('LOADING ERROR');
       logger.error('Could not load demo');
@@ -700,6 +702,14 @@ export function stopDemo() {
   }
 }
 
+export function requestStopDemo() {
+  if (started && toolUi.rocketEditor.isAvailable()) {
+    toolUi.rocketEditor.confirmUnsaved('stopping the demo', stopDemo);
+  } else {
+    stopDemo();
+  }
+}
+
 export function isStarted() {
   return started;
 }
@@ -876,19 +886,33 @@ document.addEventListener('keydown', (event) => {
   }
 
   if (toolUi.isDialogOpen()) {
+    const { escapeButton, enterButton } = toolUi.isDialogOpen().config;
     if (event.key === 'Escape') {
-      toolUi.defaultModalDialogAction();
+      toolUi.defaultModalDialogAction(escapeButton);
     } else if (event.key === 'Enter' || event.key === ' ') {
-      toolUi.defaultModalDialogAction();
+      toolUi.defaultModalDialogAction(enterButton);
     }
 
+    return;
+  }
+
+  const isCameraShortcut = event.shiftKey && event.key.toLowerCase() === 'c';
+  const isEditorShortcut = event.shiftKey && event.key.toLowerCase() === 'e';
+  if (
+    toolUi.rocketEditor.isFocused() &&
+    !isCameraShortcut &&
+    !isEditorShortcut
+  ) {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
+      toolUi.toggleRocketEditor();
+    }
     return;
   }
 
   if (event.key === 'Escape') {
     const youtubePlayer = document.getElementById('youtubePlayer');
     if (!youtubePlayer) {
-      stopDemo();
+      requestStopDemo();
     }
   } else if (event.key === 'Enter') {
     const youtubePlayer = document.getElementById('youtubePlayer');
@@ -936,6 +960,14 @@ document.addEventListener('keydown', (event) => {
       toggleToolUi();
     } else if (event.key === 'v') {
       toggleViewTools();
+    } else if (isCameraShortcut) {
+      if (!event.metaKey && !event.ctrlKey) {
+        toolUi.addCameraPositionToRocket();
+      }
+    } else if (isEditorShortcut) {
+      if (!event.metaKey && !event.ctrlKey) {
+        toolUi.toggleRocketEditor();
+      }
     } else if (event.key === 'c') {
       toggleOrbitControls();
     } else if (event.key === 'End') {

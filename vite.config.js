@@ -114,6 +114,10 @@ function toolServerPlugin() {
   };
 }
 
+const allowedOrigins = process.env.TOOL_SERVER_ALLOWED_ORIGINS?.split(',').map(
+  (origin) => origin.trim()
+);
+
 export default defineConfig(({ command }) => {
   if (command === 'serve') {
     return {
@@ -121,6 +125,7 @@ export default defineConfig(({ command }) => {
       server: {
         hmr: false,
         host: true,
+        allowedHosts: allowedOrigins?.includes('*') ? true : allowedOrigins,
         open: true,
         headers: {
           'Cache-Control':

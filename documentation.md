@@ -5,6 +5,8 @@
 * [Shader uniform autobinding](#shader-uniform-autobinding)
 * [Supported file formats](#supported-file-formats)
 * [View tools](#view-tools)
+* [Rocket editor](#rocket-editor)
+* [Rocket interpolations](#rocket-interpolations)
 * [Music spectogram](#music-spectogram)
 * [Demo scripting](#demo-scripting)
 * [Exporting animations from Blender](#exporting-animations)
@@ -109,8 +111,90 @@ In tool mode `right click -> View tools` toggles tools that visualize where the 
 | Camera direction indicator | Axes of the world in the upper right corner of the screen, showing towards which axis the active camera is currently looking at |
 | Grid    | Horizontal grid plane in the origin |
 
-
 Appearance can be configured with settings `settings.tool.helpers`
+
+## Rocket editor
+
+Press `Shift+E` or select `Rocket` > `Editor` from the tool context menu to view and edit the syncs in a GNU Rocket style tracker overlay.
+
+The keys below work when the editor is focused. The editor is read-only when external [GNU Rocket client](https://github.com/rocket/rocket) is connected.
+
+| Key                      | Action                    |
+|--------------------------|---------------------------|
+| Arrows, Tab, Page Up/Down, Home, End | Move cursor, demo time follows the row |
+| Ctrl+Home/End, Cmd+Left/Right | Move to the first/last track, Cmd+Shift+Left/Right selects |
+| Ctrl+1-9                 | Select tab, 9 is the last tab |
+| 0-9, +, -, .             | Enter key value, Enter saves and Esc cancels |
+| Enter                    | Edit current key value    |
+| T                        | Edit current key as text, Enter adds a line break, Ctrl+Enter saves and Esc cancels |
+| Delete, Backspace        | Delete selected keys      |
+| I                        | Change interpolation      |
+| Shift+move, mouse drag   | Select                    |
+| Ctrl+A / Ctrl+T          | Select all / track        |
+| Click or drag track names / row numbers | Select tracks / rows |
+| Ctrl+Up/Down             | Bias selected keys by 1, with Shift by 0.1 |
+| Ctrl+Page Up/Down        | Bias selected keys by 10, with Shift by 100 |
+| Ctrl+B                   | Bias selected keys by given value |
+| Ctrl+C / X / V           | Copy / cut / paste        |
+| Ctrl+Z / Shift+Ctrl+Z    | Undo / redo               |
+| Ctrl+Left/Right, Alt+Left/Right | Move track         |
+| K                        | Toggle bookmark           |
+| Alt+Page Up/Down         | Move to previous/next bookmark |
+| Space                    | Pause/resume demo         |
+| Ctrl+S                   | Save changes to the Rocket XML file |
+| Esc                      | Close the editor          |
+
+On macOS Cmd can be used instead of Ctrl, except for moving a track.
+
+Some shortcuts may be reserved by the browser or the operating system.
+
+### Engine Rocket editor extensions
+
+There are some features that may be incompatible with vanilla GNU Rocket:
+- New interpolation codes can be added to engine
+- Value precision is 6 decimals instead of 3 decimals
+- Key value can be text instead of a number
+
+### Code fill
+
+`Code fill` in the menu fills the selected cells with a JavaScript function, which is called once for each selected cell.
+
+```javascript
+(row, column, trackName, key) => {
+  return { value: Math.sin(row / 8), interpolation: 1 };
+}
+```
+
+| Parameter   | Description               |
+|-------------|---------------------------|
+| `row`       | Row number                |
+| `column`    | Track number in the current tab |
+| `trackName` | Full track name, e.g. `Cam:Distance` |
+| `key`       | Existing key, e.g. `{ value: 0.0, interpolation: 0 }`, or `undefined` if the cell is empty |
+
+| Return value | Action                   |
+|--------------|--------------------------|
+| `{ value: 1.0, interpolation: 0 }` | Add or replace the key |
+| `{ value: 'text' }` | Add or replace the key with text, interpolation is always 0 |
+| `{ value: 1.0 }` or `{ interpolation: 1 }` | Keep the missing property from the existing key, or default to 0 if the cell is empty |
+| `null`       | Remove the key           |
+| `undefined`  | Do nothing               |
+
+## Rocket interpolations
+
+Interpolations between the Rocket keys can be changed and new ones can be added in Demo.js with `Sync.setInterpolation(interpolation, function, name)`.
+
+```JavaScript
+// change existing
+Sync.setInterpolation(3, (t, a, b) => a + (b - a) * Math.pow(t, 3.0));
+
+// add new
+Sync.setInterpolation(
+  4,
+  (t, a, b) => a + (b - a) * t * t * t * (t * (t * 6 - 15) + 10),
+  'Smootherstep'
+);
+```
 
 ## Assets processing tips and tricks
 

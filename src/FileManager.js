@@ -417,6 +417,11 @@ FileManager.prototype.setFileChanged = function (
     return;
   }
 
+  if (this.writtenFiles?.[filePath] === content) {
+    logger.trace(`File written by the engine, not reloading: ${filePath}`);
+    return;
+  }
+
   logger.info(`File changed: ${filePath}`);
 
   if (diffContent) {
@@ -666,6 +671,21 @@ FileManager.prototype.monitorFile = function (filePath) {
       logger.debug(`Failed to start monitoring file: ${filePath}`, err);
     }
   }
+};
+
+FileManager.prototype.writeFile = async function (filePath, text) {
+  const toolClient = new ToolClient();
+  if (!toolClient.isConnected()) {
+    throw new Error('Tool server is not connected');
+  }
+
+  const bytes = new TextEncoder().encode(text);
+  const content = btoa(
+    Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')
+  );
+
+  this.writtenFiles = { ...this.writtenFiles, [filePath]: content };
+  await toolClient.request('fs.writeFile', { path: filePath, content });
 };
 
 FileManager.prototype.load = function (filePath, instance, callback) {

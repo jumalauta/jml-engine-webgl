@@ -1,5 +1,16 @@
 /*eslint-disable */
 var JSRocket = {};
+// JML Engine change
+JSRocket.resetInterpolations = function () {
+    JSRocket.interpolations = [
+        { name: 'Step', interpolate: function (t, a, b) { return a; } },
+        { name: 'Linear', interpolate: function (t, a, b) { return a + (b - a) * t; } },
+        { name: 'Smoothstep', interpolate: function (t, a, b) { return a + (b - a) * t * t * (3 - 2 * t); } },
+        { name: 'Ramp', interpolate: function (t, a, b) { return a + (b - a) * Math.pow(t, 2.0); } }
+    ];
+};
+JSRocket.resetInterpolations();
+JSRocket.revision = 0; // JML Engine change
 JSRocket.SyncData = function () {
 
     "use strict";
@@ -25,6 +36,11 @@ JSRocket.SyncData = function () {
         return _track.length;
     }
 
+    // JML Engine change
+    function getTracks() {
+        return _track;
+    }
+
     function createIndex(varName) {
         var track = new JSRocket.Track();
         track.name = varName;
@@ -36,17 +52,13 @@ JSRocket.SyncData = function () {
         getTrack       :getTrack,
         getIndexForName:getIndexForName,
         getTrackLength :getTrackLength,
+        getTracks      :getTracks,
         createIndex    :createIndex
     };
 };
 JSRocket.Track = function () {
 
     "use strict";
-
-    var STEP = 0,
-        LINEAR = 1,
-        SMOOTH = 2,
-        RAMP = 3;
 
     var data = [];
 
@@ -86,31 +98,35 @@ JSRocket.Track = function () {
         var a = data[k0].value;
         var b = data[k1].value;
 
+        if (typeof a === 'string' || typeof b === 'string') {
+            return a; // JML Engine change
+        }
+
         // interpolate
         var t = (row - k0) / (k1 - k0);
-        switch (data[k0].interpolation) {
-        case 0:
-          return a;
-        case 1:
-          return a + (b - a) * t;
-        case 2:
-          return a + (b - a) * t * t * (3 - 2 * t);
-        case 3:
-          return a + (b - a) * Math.pow(t, 2.0);
-        }
+        var interpolation = JSRocket.interpolations[data[k0].interpolation]; // JML Engine change
+        return interpolation ? interpolation.interpolate(t, a, b) : undefined;
+    }
+
+    // JML Engine change
+    function getKeys() {
+        return data;
     }
 
     function add(row, value, interpolation) {
+        JSRocket.revision++; // JML Engine change
         data[row] = { "value"         :value,
                       "interpolation" :interpolation};
     }
 
     function remove(row) {
+        JSRocket.revision++; // JML Engine change
         delete data[row];
     }
 
     return {
         getValue:getValue,
+        getKeys :getKeys,
         add     :add,
         remove  :remove
     };
@@ -177,7 +193,7 @@ JSRocket.SyncDevicePlayer = function (cfg) {
             for (k = 0, kLen = keyList.length; k < kLen; k++) {
                 key = keyList[k];
                 track.add(parseInt(key.getAttribute('row'), 10),
-                    parseFloat(key.getAttribute('value')),
+                    key.hasAttribute('text') ? key.getAttribute('text') : parseFloat(key.getAttribute('value')), // JML Engine change
                     parseInt(key.getAttribute('interpolation'), 10));
 
             }
@@ -215,6 +231,7 @@ JSRocket.SyncDevicePlayer = function (cfg) {
     return {
         load    :load,
         getTrack:getTrack,
+        getTracks:_syncData.getTracks,
         update  :nop,
         on      :setEvent
     };
@@ -386,10 +403,17 @@ JSRocket.SyncDeviceClient = function (cfg) {
         _eventHandler[evt] = handler;
     }
 
+    // JML Engine change
+    function isEditorConnected() {
+        return _ws.readyState === WebSocket.OPEN;
+    }
+
     return {
         getTrack:getTrack,
+        getTracks:_syncData.getTracks,
         update  :setRow,
-        on      :setEvent
+        on      :setEvent,
+        isEditorConnected:isEditorConnected
     };
 };
 
@@ -487,11 +511,23 @@ JSRocket.SyncDevice = function () {
         _eventHandler[evt] = handler;
     }
 
+    // JML Engine change
+    function getTracks() {
+        return _connected ? _device.getTracks() : [];
+    }
+
+    // JML Engine change
+    function isEditorConnected() {
+        return !!_device && !!_device.isEditorConnected && _device.isEditorConnected();
+    }
+
     return {
+        isEditorConnected:isEditorConnected,
         init     :init,
         setConfig:setConfig,
         getConfig:getConfig,
         getTrack :getTrack,
+        getTracks:getTracks,
         update   :update,
         on       :setEvent
     };
