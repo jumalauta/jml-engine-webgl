@@ -468,6 +468,7 @@ function animate() {
   if (fileManager.isNeedsUpdate() && isStarted() && Effect.loading === false) {
     if (fileManager.isNeedsDeepUpdate()) {
       deepReloadDemo();
+      return;
     } else {
       logger.info('Shallow refresh');
       demoRenderer.setRenderNeedsUpdate(true);
@@ -491,7 +492,7 @@ function animate() {
     return;
   }
 
-  if (demoRenderer.isRenderNeedsUpdate()) {
+  if (!Effect.loading && demoRenderer.isRenderNeedsUpdate()) {
     demoRenderer.render();
 
     if (settings.engine.tool) {

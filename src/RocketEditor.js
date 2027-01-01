@@ -210,6 +210,11 @@ RocketEditor.prototype.openMenu = function (event) {
       action: () => this.openSetRows()
     },
     {
+      label: 'Sort tracks',
+      disabled: !this.page || this.isReadOnly(),
+      action: () => this.sortTracks()
+    },
+    {
       label: 'Close (Shift+E or Esc)',
       action: () => this.close()
     }
@@ -1175,6 +1180,7 @@ RocketEditor.prototype.sortTracks = function () {
   }
 
   this.page.tracks = sorted;
+  this.trackOrderChanged = true;
   this.setCursor(sorted.indexOf(cursorTrack), this.cursorRow);
 };
 
