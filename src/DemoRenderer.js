@@ -426,17 +426,21 @@ DemoRenderer.prototype.render = function () {
 };
 
 DemoRenderer.prototype.preload = function (percent) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     setTimeout(() => {
-      if (settings.engine.preload) {
-        const timer = new Timer();
-        timer.setTimePercent(percent, true);
-        timer.update();
-        this.clear();
-        this.render();
-      }
+      try {
+        if (settings.engine.preload) {
+          const timer = new Timer();
+          timer.setTimePercent(percent, true);
+          timer.update();
+          this.clear();
+          this.render();
+        }
 
-      resolve();
+        resolve();
+      } catch (e) {
+        reject(e);
+      }
     }, 1);
   });
 };

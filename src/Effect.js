@@ -36,7 +36,7 @@ async function processPromises(promises, startPercent, endPercent) {
         loadingBar.setPercent(percent);
       })
       .catch((err) => {
-        logger.info(
+        logger.warn(
           `Promise failed in processing, ${i}/${promiseCount}: ${err}`
         );
       });

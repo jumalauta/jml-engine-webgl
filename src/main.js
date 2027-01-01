@@ -750,6 +750,14 @@ window.addEventListener('error', (event) => {
   }
 });
 
+window.addEventListener('unhandledrejection', (event) => {
+  if (event.reason) {
+    logger.error(
+      `${event.reason.name || 'Error'}: ${event.reason.message || event.reason}`
+    );
+  }
+});
+
 function rewindTime(time) {
   if (Effect.loading) {
     settings.engine.preload = false; // skip preloading
