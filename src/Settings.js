@@ -2,13 +2,60 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { logger } from './Bindings';
 import { Utils } from './Utils';
+import { version as engineVersion } from '../package.json';
 
 const THREEAddons = {
   LineMaterial: LineMaterial
 };
 
+const settingsVersions = [
+  {
+    version: '20270101',
+    engineVersion: '3.10.0',
+    apply: (settings) => {
+      settings.demo.image.blending.blendSrcAlpha = 'OneFactor';
+      settings.demo.text.blending.blendSrcAlpha = 'OneFactor';
+    }
+  }
+];
+
 const Settings = function () {
   return this.getInstance();
+};
+
+Object.defineProperty(Settings.prototype, 'version', {
+  get() {
+    return this._version;
+  },
+  set(version) {
+    if (!/^\d{8}$/.test(version)) {
+      throw new Error(
+        `Invalid settings.version '${version}', expected format is YYYYMMDD`
+      );
+    }
+
+    this._version = String(version);
+    settingsVersions
+      .filter((change) => change.version <= this._version)
+      .forEach((change) => change.apply(this));
+  }
+});
+
+Settings.prototype.checkVersion = function () {
+  if (!this.engine.tool) {
+    return;
+  }
+
+  const latest = settingsVersions[settingsVersions.length - 1];
+  if (!this.version) {
+    logger.warn(
+      `settings.version is not set, using old default settings. Latest available: settings.version = '${latest.version}';`
+    );
+  } else if (this.version < latest.version) {
+    logger.info(
+      `settings.version '${this.version}' is older than the latest '${latest.version}' (engine v${latest.engineVersion}), running engine v${engineVersion}`
+    );
+  }
 };
 
 Settings.prototype.getInstance = function () {
@@ -22,6 +69,7 @@ Settings.prototype.getInstance = function () {
 
 Settings.prototype.asObject = function () {
   return {
+    version: this.version,
     engine: this.engine,
     tool: this.tool,
     menu: this.menu,
@@ -34,6 +82,7 @@ Settings.prototype.asJson = function () {
 };
 
 Settings.prototype.init = function () {
+  this._version = undefined;
   this.engine = {
     demoPathPrefix: 'data/', // default demo project root
     relativePaths: true, // true = '/' is demo root, './' is script directory, no prefix prefers script directory, false = always demo root
@@ -162,6 +211,10 @@ Settings.prototype.init = function () {
       oldMaterials: false // true = 3D model material is DoubleSide by default
     },
     text: {
+      blending: {
+        blendSrcAlpha: 'SrcAlphaFactor', // source alpha factor for 2D text, 'SrcAlphaFactor' darkens transparent content in FBOs, settings.version >= '20270101' uses 'OneFactor'
+        blendDstAlpha: 'OneMinusSrcAlphaFactor' // destination alpha factor for 2D text
+      },
       perspective3d: {
         material: {
           type: 'Phong', // default material type for 3D text
@@ -230,6 +283,10 @@ Settings.prototype.init = function () {
       /* material: {
         type: 'Basic',
       }, */
+      blending: {
+        blendSrcAlpha: 'SrcAlphaFactor', // source alpha factor for 2D images, 'SrcAlphaFactor' darkens transparent content in FBOs, settings.version >= '20270101' uses 'OneFactor'
+        blendDstAlpha: 'OneMinusSrcAlphaFactor' // destination alpha factor for 2D images
+      },
       texture: {
         minFilter: 'LinearFilter', // default texture minification filter
         magFilter: 'LinearFilter', // default texture magnification filter
@@ -369,7 +426,7 @@ Settings.prototype.toThreeJsProperties = function (src, dst) {
 
     const dstType = typeof dst[key];
     const srcType = typeof value;
-    if (dstType !== 'undefined' && dstType !== srcType) {
+    if (dstType !== 'undefined' && dst[key] !== null && dstType !== srcType) {
       throw new Error(
         `Type mismatch for property ${key}: ${dstType} != ${srcType}`
       );

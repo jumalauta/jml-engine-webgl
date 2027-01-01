@@ -115,6 +115,7 @@ Text.prototype.createMaterial = function () {
     // material = settings.createMaterial(settings.demo.image.material);
     material.map = this.texture;
     material.blending = THREE.CustomBlending;
+    settings.toThreeJsProperties(settings.demo.text.blending, material);
     if (this.perspective2d) {
       material.depthTest = true;
       material.depthWrite = false;

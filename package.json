@@ -1,6 +1,6 @@
 {
   "name": "jml-engine-webgl",
-  "version": "1.0.0",
+  "version": "3.9.0",
   "description": "JML Demo Engine",
   "main": "main.js",
   "private": true,

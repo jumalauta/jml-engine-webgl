@@ -99,6 +99,7 @@ Image.prototype.createMaterial = function () {
     });
     // material = settings.createMaterial(settings.demo.image.material);
     material.blending = THREE.CustomBlending;
+    settings.toThreeJsProperties(settings.demo.image.blending, material);
   }
 
   material.map = this.texture[0];

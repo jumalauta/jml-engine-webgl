@@ -2,6 +2,7 @@
 
 ## Table of contents
 
+* [Settings version](#settings-version)
 * [Shader uniform autobinding](#shader-uniform-autobinding)
 * [Supported file formats](#supported-file-formats)
 * [View tools](#view-tools)
@@ -26,6 +27,23 @@
 appendDemoToPlaylist('New project','data/demo-project-20xx/');
 appendDemoToPlaylist('Point of No Return','data/demo-jml-ponr/');
 ```
+
+## Settings version
+
+Set the settings version at the beginning of `Demo.js` in new projects, before any other settings:
+
+```js
+const settings = new Settings();
+settings.version = '20270101';
+```
+
+The version (`YYYYMMDD`) selects which default settings the demo uses. If the version is not set, the old defaults are used.
+
+Individual settings can still be changed after the version is set.
+
+| Version | Engine | Changes |
+|---------|--------|---------|
+| `20270101` | 3.10.0 | `settings.demo.image.blending.blendSrcAlpha` and `settings.demo.text.blending.blendSrcAlpha` are `'OneFactor'` instead of `'SrcAlphaFactor'`. Transparent 2D images and text no longer darken when drawn through FBOs. |
 
 ## File paths
 
