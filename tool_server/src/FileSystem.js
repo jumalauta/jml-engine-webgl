@@ -2,12 +2,14 @@ import { pino } from 'pino';
 import {
   stat,
   readFile as fsReadFile,
+  writeFile as fsWriteFile,
   readdir,
   access,
+  realpath,
   constants
 } from 'node:fs/promises';
 import { watch } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { resolve, join, relative, isAbsolute, sep } from 'node:path';
 import assert from 'node:assert';
 import { createTwoFilesPatch } from 'diff';
 
@@ -58,6 +60,22 @@ FileSystem.prototype.readFile = async function (
 ) {
   const abs = this.toAbsolutePath(relativePath);
   return await fsReadFile(abs, { encoding: encoding });
+};
+
+FileSystem.prototype.isWritableExtension = function (filePath) {
+  return filePath.toLowerCase().endsWith('.rocket');
+};
+
+FileSystem.prototype.writeFile = async function (
+  relativePath,
+  content,
+  encoding = 'base64'
+) {
+  if (!this.isWritableExtension(relativePath)) {
+    throw new Error('File type is not writable');
+  }
+  const abs = this.toAbsolutePath(relativePath);
+  await fsWriteFile(abs, content, { encoding: encoding });
 };
 
 FileSystem.prototype.monitorFile = function (relativePath, onChange) {
@@ -262,6 +280,16 @@ FileSystem.prototype.getUnusedFiles = async function () {
   return unusedFiles.map((file) => file.relativePath);
 };
 
+const isInsideDirectory = (directory, path) => {
+  const relativePath = relative(directory, path);
+  return (
+    relativePath !== '' &&
+    relativePath !== '..' &&
+    !relativePath.startsWith(`..${sep}`) &&
+    !isAbsolute(relativePath)
+  );
+};
+
 const getProjectPath = async (ws) => {
   assert(
     ws.state.settings?.engine?.demoPathPrefix,
@@ -273,7 +301,7 @@ const getProjectPath = async (ws) => {
   const projectAbsolutePath = resolve(relativeBaseProjectPath);
 
   try {
-    if (projectAbsolutePath === resolve(rootPath)) {
+    if (!isInsideDirectory(resolve(rootPath), projectAbsolutePath)) {
       throw new Error('Project path is not valid');
     }
     await access(projectAbsolutePath, constants.R_OK);
@@ -306,7 +334,7 @@ const ensureFileSystem = async (ws) => {
 
 const validatePath = async (ws, relativePath) => {
   const abs = resolve(join(ws.state.projectAbsolutePath, relativePath));
-  if (!abs.startsWith(ws.state.projectAbsolutePath)) {
+  if (!isInsideDirectory(ws.state.projectAbsolutePath, abs)) {
     ws.logger
       .child({ relativePath, abs })
       .error('Path outside project directory');
@@ -314,6 +342,10 @@ const validatePath = async (ws, relativePath) => {
   }
   try {
     await access(abs, constants.R_OK);
+    const realProjectPath = await realpath(ws.state.projectAbsolutePath);
+    if (!isInsideDirectory(realProjectPath, await realpath(abs))) {
+      throw new Error('Path links outside project directory');
+    }
     const stats = await stat(abs);
     if (!stats.isFile()) {
       throw new Error('Path is not a file');
@@ -323,6 +355,11 @@ const validatePath = async (ws, relativePath) => {
     throw new Error('Path not accessible');
   }
   return abs;
+};
+
+const getProjectFile = async (ws, relativePath) => {
+  await ensureFileSystem(ws);
+  return await validatePath(ws, relativePath);
 };
 
 const stopFileWatch = (ws, msg) => {
@@ -391,9 +428,12 @@ const handleFileSystemMessage = async (ws, msg) => {
 
   const fileSystem = await ensureFileSystem(ws);
 
-  const requiresPath = ['fs.monitorFile', 'fs.stat', 'fs.readFile'].includes(
-    method
-  );
+  const requiresPath = [
+    'fs.monitorFile',
+    'fs.stat',
+    'fs.readFile',
+    'fs.writeFile'
+  ].includes(method);
 
   if (requiresPath && (!params || !params.path)) {
     ws.logger.child({ method, params }).error('Path not provided');
@@ -462,6 +502,21 @@ const handleFileSystemMessage = async (ws, msg) => {
         ws.sendError(id, -32603, 'Internal error', err.message);
       }
     }
+  } else if (method === 'fs.writeFile') {
+    try {
+      if (!params.content) {
+        throw new Error('Content required');
+      }
+      await fileSystem.writeFile(params.path, params.content);
+      ws.logger.child({ path: params.path }).info('File written');
+      if (id !== undefined) {
+        ws.sendResponse(id, { status: 'saved', path: params.path });
+      }
+    } catch (err) {
+      if (id !== undefined) {
+        ws.sendError(id, -32603, 'Internal error', err.message);
+      }
+    }
   } else {
     ws.logger.child({ method, params }).info('Unknown file system method');
     if (id !== undefined) {
@@ -470,4 +525,4 @@ const handleFileSystemMessage = async (ws, msg) => {
   }
 };
 
-export { FileSystem, stopFileWatch, handleFileSystemMessage };
+export { FileSystem, getProjectFile, stopFileWatch, handleFileSystemMessage };

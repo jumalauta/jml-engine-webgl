@@ -2,6 +2,7 @@ import { pino } from 'pino';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import assert from 'node:assert';
+import { getProjectFile } from './FileSystem.js';
 
 const logger = pino();
 
@@ -120,7 +121,7 @@ const handleCaptureMessage = async (ws, msg) => {
     ws.state.videoExporter = new VideoExporter();
     if (ws.state.settings?.demo?.music?.musicFile) {
       ws.state.videoExporter.setMusicPath(
-        `public/${ws.state.settings.engine.demoPathPrefix}${ws.state.settings.demo.music.musicFile}`
+        await getProjectFile(ws, ws.state.settings.demo.music.musicFile)
       );
     }
     ws.state.videoExporter.spawn(

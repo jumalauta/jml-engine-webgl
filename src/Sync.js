@@ -7,6 +7,9 @@ import { MidiManager } from './MidiManager';
 import { Settings } from './Settings';
 const settings = new Settings();
 
+const rowTimeOffset = 0.000001;
+let trackCache = {};
+
 const Sync = function () {
   return this.getInstance();
 };
@@ -25,6 +28,13 @@ Sync.prototype.initRocket = async function () {
     logger.trace('Rocket file not defined, GNU Rocket not enabled');
     return;
   }
+
+  const rocketPath = new FileManager().getPath(settings.demo.sync.rocketFile);
+  if (this.rocketPath !== rocketPath && !this.syncDevice?.isEditorConnected()) {
+    this.rocketReady = false;
+    trackCache = {};
+  }
+  this.rocketPath = rocketPath;
 
   if (settings.engine.tool) {
     try {
@@ -162,6 +172,215 @@ Sync.prototype.getRow = function (time) {
   return this.timeToRow(currentTime);
 };
 
+Sync.prototype.setRocketXmlKey = function (
+  xml,
+  name,
+  row,
+  value,
+  interpolation
+) {
+  const tracks = xml.querySelector('tracks');
+  let track = Array.from(tracks.children).find(
+    (element) => element.getAttribute('name') === name
+  );
+  if (!track) {
+    track = xml.createElement('track');
+    track.setAttribute('name', name);
+    if (tracks.lastElementChild) {
+      tracks.lastElementChild.after('\n\t\t', track);
+    } else {
+      tracks.replaceChildren('\n\t\t', track, '\n\t');
+    }
+  }
+
+  const setValue = (key) => {
+    const isText = typeof value === 'string';
+    key.setAttribute('value', isText ? 0 : value);
+    key.setAttribute('interpolation', interpolation);
+    if (isText) {
+      key.setAttribute('text', value);
+    } else {
+      key.removeAttribute('text');
+    }
+  };
+
+  const previousKey = Array.from(track.children)
+    .filter((element) => Number(element.getAttribute('row')) <= row)
+    .pop();
+
+  if (Number(previousKey?.getAttribute('row')) === row) {
+    setValue(previousKey);
+  } else {
+    const key = xml.createElement('key');
+    key.setAttribute('row', row);
+    setValue(key);
+
+    if (previousKey) {
+      previousKey.after('\n\t\t\t', key);
+    } else {
+      if (!track.hasChildNodes()) {
+        track.append('\n\t\t');
+      }
+      track.prepend('\n\t\t\t', key);
+    }
+  }
+};
+
+Sync.prototype.removeRocketXmlKey = function (xml, name, row) {
+  const track = Array.from(xml.querySelector('tracks').children).find(
+    (element) => element.getAttribute('name') === name
+  );
+  const key = Array.from(track?.children || []).find(
+    (element) => Number(element.getAttribute('row')) === row
+  );
+  if (!key) {
+    return;
+  }
+
+  if (track.children.length === 1) {
+    track.replaceChildren();
+    return;
+  }
+
+  if (key.previousSibling?.nodeType === Node.TEXT_NODE) {
+    key.previousSibling.remove();
+  }
+  key.remove();
+};
+
+Sync.prototype.setRocketXmlBookmarks = function (xml, rows) {
+  let bookmarks = xml.querySelector('bookmarks');
+  if (!bookmarks) {
+    bookmarks = xml.createElement('bookmarks');
+    xml.querySelector('tracks').after('\n\t', bookmarks);
+  }
+
+  bookmarks.replaceChildren();
+  rows.forEach((row) => {
+    const bookmark = xml.createElement('bookmark');
+    bookmark.setAttribute('row', row);
+    bookmarks.append('\n\t\t', bookmark);
+  });
+  if (rows.length > 0) {
+    bookmarks.append('\n\t');
+  }
+};
+
+Sync.prototype.setRocketXmlTrackOrder = function (xml, names) {
+  const getOrder = (track) => {
+    const index = names.indexOf(track.getAttribute('name'));
+    return index === -1 ? names.length : index;
+  };
+  const tracks = Array.from(xml.querySelector('tracks').children);
+  const placeholders = tracks.map((track) => {
+    const placeholder = xml.createTextNode('');
+    track.replaceWith(placeholder);
+    return placeholder;
+  });
+
+  tracks
+    .sort((a, b) => getOrder(a) - getOrder(b))
+    .forEach((track, index) => placeholders[index].replaceWith(track));
+};
+
+Sync.prototype.readRocketXml = async function () {
+  const filePath = settings.demo.sync.rocketFile;
+  if (!this.rocketReady || filePath === undefined) {
+    throw new Error('GNU Rocket is not enabled');
+  }
+
+  const response = await fetch(new FileManager().getPath(filePath), {
+    cache: 'no-store'
+  });
+  if (!response.ok) {
+    throw new Error(`Could not read ${filePath}: HTTP ${response.status}`);
+  }
+
+  const source = await response.text();
+  const xml = new DOMParser().parseFromString(source, 'text/xml');
+  if (xml.querySelector('parsererror') || !xml.querySelector('tracks')) {
+    throw new Error(`Invalid Rocket XML: ${filePath}`);
+  }
+
+  return { filePath, source, xml };
+};
+
+Sync.prototype.writeRocketXml = async function ({ filePath, source, xml }) {
+  let content =
+    new XMLSerializer().serializeToString(xml) + source.match(/\s*$/)[0];
+  if (source.includes('\r\n')) {
+    content = content.replace(/\r?\n/g, '\r\n');
+  }
+  await new FileManager().writeFile(filePath, content);
+
+  if (this.syncDevice.isEditorConnected()) {
+    logger.warn(
+      `GNU Rocket editor is connected. Reopen ${filePath} in the editor to avoid overwriting the saved data`
+    );
+  }
+};
+
+Sync.prototype.getRocketTrack = function (name) {
+  return this.syncDevice.getTrack(name);
+};
+
+Sync.prototype.getRocketTracks = function () {
+  return this.syncDevice.getTracks();
+};
+
+Sync.prototype.setRow = function (row) {
+  this.timer.setTime(this.rowToTime(row) * 1000 + rowTimeOffset);
+};
+
+Sync.prototype.loadRocketDocument = async function () {
+  const { xml } = await this.readRocketXml();
+
+  return {
+    rows: Number(xml.documentElement.getAttribute('rows')) || 0,
+    bookmarks: Array.from(xml.querySelectorAll('bookmark'), (bookmark) =>
+      Number(bookmark.getAttribute('row'))
+    )
+  };
+};
+
+Sync.prototype.saveRocketDocument = async function ({
+  rows,
+  keys,
+  bookmarks,
+  trackOrder
+}) {
+  const rocketXml = await this.readRocketXml();
+  const { xml } = rocketXml;
+
+  keys.forEach(({ name, row, key }) => {
+    if (key) {
+      this.setRocketXmlKey(xml, name, row, key.value, key.interpolation);
+    } else {
+      this.removeRocketXmlKey(xml, name, row);
+    }
+  });
+
+  const savedRows = keys.reduce(
+    (max, { row, key }) => (key ? Math.max(max, row + 1) : max),
+    rows ?? (Number(xml.documentElement.getAttribute('rows')) || 0)
+  );
+  if (savedRows > 0) {
+    xml.documentElement.setAttribute('rows', savedRows);
+  }
+
+  if (bookmarks) {
+    this.setRocketXmlBookmarks(xml, bookmarks);
+  }
+  if (trackOrder) {
+    this.setRocketXmlTrackOrder(xml, trackOrder);
+  }
+
+  await this.writeRocketXml(rocketXml);
+  logger.info(`Saved ${keys.length} key changes to ${rocketXml.filePath}`);
+
+  return savedRows;
+};
+
 Sync.prototype.update = function () {
   if (this.rocketReady) {
     const row = this.getRow();
@@ -200,8 +419,6 @@ Sync.getFft = function (start, end) {
   return avg;
 };
 
-const trackCache = {};
-
 Sync.setMidiSync = function (variable, callback, options) {
   const sync = new Sync();
 
@@ -210,6 +427,21 @@ Sync.setMidiSync = function (variable, callback, options) {
   } else {
     logger.warn(`MIDI not enabled, not setting MIDI sync for ${variable}`);
   }
+};
+
+Sync.getInterpolations = function () {
+  return JSRocket.interpolations;
+};
+
+Sync.setInterpolation = function (interpolation, interpolate, name) {
+  JSRocket.interpolations[interpolation] = {
+    name: name || JSRocket.interpolations[interpolation]?.name || 'Custom',
+    interpolate
+  };
+};
+
+Sync.resetInterpolations = function () {
+  JSRocket.resetInterpolations();
 };
 
 Sync.get = function (name, defaultValue = 0.0) {

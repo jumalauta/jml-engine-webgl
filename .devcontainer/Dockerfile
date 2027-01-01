@@ -20,4 +20,7 @@ RUN apk add --no-cache \
 # Oxipng is a multithreaded lossless PNG/APNG compression optimizer
   oxipng
 
+# Connections from the host computer do not come from localhost inside the container
+ENV TOOL_SERVER_ALLOWED_CLIENTS=*
+
 USER node

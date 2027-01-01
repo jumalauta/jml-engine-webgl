@@ -19,15 +19,18 @@ import { Fbo } from './Fbo';
 import { DemoRenderer, getCamera } from './DemoRenderer';
 import { Fullscreen } from './Fullscreen';
 import { MidiManager } from './MidiManager';
+import { RocketEditor } from './RocketEditor';
 import { SceneHelpers } from './SceneHelpers';
 import { ShaderUi } from './ShaderUi';
+import { Sync } from './Sync';
 import { ToolClient } from './ToolClient';
 import {
   deepReloadDemo,
+  isStarted,
   logRendererInfo,
   screenshot,
   startVideoCapture,
-  stopDemo,
+  requestStopDemo,
   toggleFullscreen,
   toggleMidiCaptureOverwrite,
   toggleToolUi,
@@ -38,6 +41,7 @@ import './ToolUi.css';
 const settings = new Settings();
 
 const cameraDirection = new THREE.Vector3();
+const cameraSpherical = new THREE.Spherical();
 const cameraLookAtMinimumDistance = 1.0;
 const roundCoordinate = (value) => Math.round(value * 1000) / 1000;
 
@@ -82,6 +86,7 @@ ToolUi.prototype.init = function () {
   this.activeFboPreviews = new Map();
   this.shaderUiEntries = [];
   this.shaderUiVisible = true;
+  this.rocketEditor = new RocketEditor(this);
 
   // const fileManager = new FileManager()
 
@@ -157,6 +162,7 @@ ToolUi.prototype.hide = function () {
   this.clearDebugText();
   this.setCustomMenuItems([]);
   this.updateShaderUiVisibility();
+  this.rocketEditor.update(false);
 
   new Spectogram().show(false);
 };
@@ -243,6 +249,7 @@ ToolUi.prototype.clearScenes = function () {
 ToolUi.prototype.update = function () {
   this.markSliderLoopRange();
   this.updateShaderUi();
+  this.rocketEditor.update(this.isVisible());
 
   this.timelineSlider.value =
     new Timer().getTimePercent() * this.timelineSlider.max;
@@ -497,12 +504,13 @@ ToolUi.prototype.logShaderUiVariables = function (entry) {
   this.logJson(`${entry.title} variables`, entry.shaderUi.toJsonString());
 };
 
-ToolUi.prototype.logCameraPosition = function () {
+ToolUi.prototype.getCameraPlacement = function () {
   const demoRenderer = new DemoRenderer();
   const controls = demoRenderer.isOrbitControlsActive()
     ? demoRenderer.controls
     : undefined;
-  const camera = controls ? controls.object : getCamera();
+  const demoCamera = demoRenderer.demoCamera || getCamera();
+  const camera = controls ? controls.object : demoCamera;
 
   if (!camera) {
     logger.warn('No camera available');
@@ -518,6 +526,20 @@ ToolUi.prototype.logCameraPosition = function () {
           Math.max(camera.position.length(), cameraLookAtMinimumDistance)
         );
 
+  return {
+    position: camera.position,
+    lookAt,
+    up: camera.up,
+    fov: demoCamera?.fov
+  };
+};
+
+ToolUi.prototype.logCameraPosition = function () {
+  const placement = this.getCameraPlacement();
+  if (!placement) {
+    return;
+  }
+
   const toCoordinate = (vector) => ({
     x: roundCoordinate(vector.x),
     y: roundCoordinate(vector.y),
@@ -529,14 +551,105 @@ ToolUi.prototype.logCameraPosition = function () {
     JSON.stringify(
       {
         camera: 'cam1',
-        position: [toCoordinate(camera.position)],
-        lookAt: [toCoordinate(lookAt)],
-        up: [toCoordinate(camera.up)]
+        position: [toCoordinate(placement.position)],
+        lookAt: [toCoordinate(placement.lookAt)],
+        up: [toCoordinate(placement.up)]
       },
       undefined,
       2
     )
   );
+};
+
+ToolUi.prototype.getRocketInterpolation = function () {
+  return Sync.getInterpolations()[this.rocketInterpolation]
+    ? this.rocketInterpolation
+    : settings.tool.rocket.interpolation;
+};
+
+ToolUi.prototype.setRocketInterpolation = function (interpolation) {
+  this.rocketInterpolation = interpolation;
+  logger.info(
+    `Rocket interpolation: ${Sync.getInterpolations()[interpolation].name} (${interpolation})`
+  );
+};
+
+ToolUi.prototype.addCameraPositionToRocket = function () {
+  if (!isStarted()) {
+    return;
+  }
+
+  if (!this.rocketEditor.isAvailable()) {
+    logger.warn('GNU Rocket is not enabled, camera position not added');
+    return;
+  }
+
+  const placement = this.getCameraPlacement();
+  if (!placement) {
+    return;
+  }
+
+  const tracks = settings.tool.rocket.camera;
+  const { position, lookAt, fov } = placement;
+  cameraSpherical.setFromVector3(position.clone().sub(lookAt));
+
+  let yaw = THREE.MathUtils.radToDeg(cameraSpherical.theta);
+  if (tracks.yaw) {
+    yaw += Math.round((Sync.get(tracks.yaw) - yaw) / 360) * 360 || 0;
+  }
+
+  const values = {
+    distance: cameraSpherical.radius,
+    yaw,
+    pitch: THREE.MathUtils.radToDeg(cameraSpherical.phi) - 90,
+    targetX: lookAt.x,
+    targetY: lookAt.y,
+    targetZ: lookAt.z,
+    fov
+  };
+
+  const keys = {};
+  Object.keys(values).forEach((key) => {
+    if (tracks[key] && values[key] !== undefined) {
+      keys[tracks[key]] = values[key];
+    }
+  });
+
+  if (Object.keys(keys).length === 0) {
+    return;
+  }
+
+  new Timer().pause(true);
+  this.rocketEditor.addKeys(keys, this.getRocketInterpolation());
+  this.showRocketEditor();
+};
+
+ToolUi.prototype.showRocketEditor = function () {
+  this.rocketEditor.setVisible(true);
+  if (!this.isVisible()) {
+    toggleToolUi();
+  }
+};
+
+ToolUi.prototype.isRocketEditorVisible = function () {
+  return this.isVisible() && this.rocketEditor.isVisible();
+};
+
+ToolUi.prototype.toggleRocketEditor = function () {
+  if (!isStarted()) {
+    return;
+  }
+
+  if (!this.rocketEditor.isAvailable()) {
+    logger.warn('GNU Rocket is not enabled, editor not available');
+    return;
+  }
+
+  if (this.isRocketEditorVisible()) {
+    this.rocketEditor.close();
+  } else {
+    this.showRocketEditor();
+  }
 };
 
 ToolUi.prototype.initContextMenu = function () {
@@ -558,7 +671,8 @@ ToolUi.prototype.initContextMenu = function () {
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && this.activeMenu) {
+      e.preventDefault();
       this.closeContextMenu();
     }
   });
@@ -599,7 +713,7 @@ ToolUi.prototype.getMenuItems = function () {
     {
       label: 'Stop demo (Esc)',
       action: () => {
-        stopDemo();
+        requestStopDemo();
       }
     },
     {
@@ -673,6 +787,43 @@ ToolUi.prototype.getMenuItems = function () {
           action: () => {
             this.logCameraPosition();
           }
+        }
+      ]
+    },
+    {
+      label: 'Rocket',
+      children: [
+        {
+          label: `${this.isRocketEditorVisible() ? '✔ ' : ''}Editor (Shift+E)`,
+          disabled: !isStarted() || !this.rocketEditor.isAvailable(),
+          action: () => {
+            this.toggleRocketEditor();
+          }
+        },
+        {
+          label: 'Save changes',
+          disabled:
+            !this.rocketEditor.isAvailable() || !this.rocketEditor.isModified(),
+          action: () => {
+            this.rocketEditor.save();
+          }
+        },
+        {
+          label: 'Add current camera position (Shift+C)',
+          disabled: !settings.demo.sync.rocketFile,
+          action: () => {
+            this.addCameraPositionToRocket();
+          }
+        },
+        {
+          label: 'Camera position interpolation',
+          children: Sync.getInterpolations().map(({ name }, interpolation) => ({
+            label: `${this.getRocketInterpolation() === interpolation ? '✔ ' : ''}${name} (${interpolation})`,
+            disabled: !settings.demo.sync.rocketFile,
+            action: () => {
+              this.setRocketInterpolation(interpolation);
+            }
+          }))
         }
       ]
     },
@@ -778,7 +929,11 @@ ToolUi.prototype.getMenuItems = function () {
   ];
 };
 
-ToolUi.prototype.showContextMenu = function (x, y) {
+ToolUi.prototype.showContextMenu = function (
+  x,
+  y,
+  items = this.getMenuItems()
+) {
   if (!settings.engine.tool) {
     return;
   }
@@ -792,7 +947,6 @@ ToolUi.prototype.showContextMenu = function (x, y) {
   const menuItemsContainer = document.createElement('div');
   menuItemsContainer.className = 'context-menu-items';
 
-  const items = this.getMenuItems();
   this.buildMenuItems(menuItemsContainer, items, 0);
 
   menu.appendChild(menuItemsContainer);
@@ -868,16 +1022,21 @@ ToolUi.prototype.buildMenuItems = function (container, items, level) {
           submenuTimeout = null;
         }
 
-        const existingSubmenus = container.querySelectorAll('.context-submenu');
+        const existingSubmenus = document.querySelectorAll('.context-submenu');
         existingSubmenus.forEach((sub) => {
-          if (sub !== submenu) {
+          if (sub !== submenu && Number(sub.dataset.level) > level) {
             sub.remove();
           }
         });
 
+        if (submenu?.isConnected) {
+          return;
+        }
+
         submenuTimeout = setTimeout(() => {
           submenu = document.createElement('div');
           submenu.className = 'context-menu context-submenu';
+          submenu.dataset.level = level + 1;
 
           const submenuItemsContainer = document.createElement('div');
           submenuItemsContainer.className = 'context-menu-items';

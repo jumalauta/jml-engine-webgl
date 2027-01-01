@@ -6,9 +6,17 @@ Tool server contains additional features for demo development. Tool server is us
 
 Should run automatically via Vite dev server. To run manually: `node tool_server/src/server.js | npx pino-pretty`
 
+## Allowed connections
+
+By default only connections from this computer are accepted. Override with environment variables when starting Vite dev server or the tool server:
+
+- `TOOL_SERVER_ALLOWED_CLIENTS`: Comma separated IP addresses of other computers, `*` = any computer
+- `TOOL_SERVER_ALLOWED_ORIGINS`: Comma separated host names the page can be loaded from, `*` = any page
+
 ## Features
 
 - **File Monitoring**: Watches files for changes and notifies clients with content and diffs
+- **Rocket saving**: Writes Rocket editor changes to the GNU Rocket XML file of the demo
 - **Video Capture**: Records demo output to video using FFmpeg
 
 ## JSON-RPC 2.0 Protocol
@@ -65,6 +73,8 @@ The tool server uses JSON-RPC 2.0 specification for WebSocket communication. All
 ```
 
 ### File System Methods
+
+Files can be accessed only inside the demo project directory (`public/<settings.engine.demoPathPrefix>`).
 
 #### fs.monitorFile
 
@@ -197,6 +207,36 @@ The tool server uses JSON-RPC 2.0 specification for WebSocket communication. All
   "id": 6,
   "result": {
     "content": "base64EncodedContent"
+  }
+}
+```
+
+#### fs.writeFile
+
+**Type:** Request  
+**Purpose:** Overwrite an existing `.rocket` file, other file types are rejected
+
+```json
+{
+  "jsonrpc": "2.0",
+  "method": "fs.writeFile",
+  "params": {
+    "path": "relative/path/to/file.rocket",
+    "content": "base64EncodedContent"
+  },
+  "id": 7
+}
+```
+
+**Response:**
+
+```json
+{
+  "jsonrpc": "2.0",
+  "id": 7,
+  "result": {
+    "status": "saved",
+    "path": "relative/path/to/file.rocket"
   }
 }
 ```

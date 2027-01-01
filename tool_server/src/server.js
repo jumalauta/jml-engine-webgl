@@ -2,6 +2,7 @@ import { WebSocketServer } from 'ws';
 import { randomUUID } from 'node:crypto';
 import { pino } from 'pino';
 import { createTwoFilesPatch } from 'diff';
+import { ConnectionFilter } from './ConnectionFilter.js';
 import { handleCaptureMessage } from './VideoExporter.js';
 import { stopFileWatch, handleFileSystemMessage } from './FileSystem.js';
 
@@ -30,7 +31,23 @@ const createJsonRpcNotification = (method, params = null) => ({
 const server = async function () {
   const logger = pino();
   const port = 7447;
-  const wss = new WebSocketServer({ port });
+  const connectionFilter = new ConnectionFilter(
+    process.env.TOOL_SERVER_ALLOWED_CLIENTS,
+    process.env.TOOL_SERVER_ALLOWED_ORIGINS
+  );
+  const wss = new WebSocketServer({
+    port,
+    verifyClient: ({ req }) => {
+      const rejectReason = connectionFilter.getRejectReason(
+        req.socket.remoteAddress,
+        req.headers.origin
+      );
+      if (rejectReason) {
+        logger.warn(`Connection rejected: ${rejectReason}`);
+      }
+      return !rejectReason;
+    }
+  });
 
   wss.on('listening', () => {
     logger.info(`Tool server started in port ${port}`);

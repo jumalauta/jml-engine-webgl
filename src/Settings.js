@@ -71,7 +71,7 @@ Settings.prototype.init = function () {
     server: {
       enabled: true, // if tool mode should connect to tool server (program in tool_server/ directory)
       uriScheme: 'ws', // communication protocol
-      host: 'localhost', // host address
+      host: window.location.hostname || 'localhost', // use local host for tool server connection
       port: 7447 // host port
     },
     client: {
@@ -82,6 +82,24 @@ Settings.prototype.init = function () {
       capture: true, // capture MIDI events
       playbackLogging: true, // enable playback logging
       recordingName: 'default' // name of the MIDI recording
+    },
+    rocket: {
+      interpolation: 0, // default interpolation 0 (step)
+      editor: {
+        width: '100vw', // horizontal size of the Rocket editor as a CSS length, e.g., '100vw' = full window width, '800px' = 800 pixels
+        height: '25vh' // vertical size of the Rocket editor as a CSS length, e.g., '25vh' = quarter of the window height
+      },
+      // GNU Rocket track names where the camera position is added, undefined = value is not added
+      camera: {
+        distance: 'Cam:Distance', // distance from the target
+        yaw: 'Cam:Yaw', // rotation around the target's Y axis in degrees
+        pitch: 'Cam:Pitch', // rotation around the target's X axis in degrees
+        // camera target
+        targetX: 'Cam:TargetX',
+        targetY: 'Cam:TargetY',
+        targetZ: 'Cam:TargetZ',
+        fov: 'Cam:FOV' // field of view in degrees
+      }
     },
     helpers: {
       cameras: false, // draw demo camera position and direction
