@@ -21,9 +21,20 @@ function toolServerPlugin() {
 
         child = spawn(cmd, args, {
           cwd: process.cwd(),
-          stdio: 'inherit',
+          stdio: ['inherit', 'inherit', 'inherit', 'ipc'],
           env: { ...process.env },
           detached: process.platform !== 'win32'
+        });
+
+        const toolServer = child;
+        const shutdownSignals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+        const shutdown = () => {
+          toolServer.once('exit', () => process.exit());
+          stop('SIGINT');
+        };
+        shutdownSignals.forEach((signal) => process.on(signal, shutdown));
+        toolServer.once('exit', () => {
+          shutdownSignals.forEach((signal) => process.off(signal, shutdown));
         });
 
         const stop = (signal = 'SIGINT') => {
@@ -53,6 +64,7 @@ function toolServerPlugin() {
             }
           }, 3000);
           guard.unref();
+          toolServer.once('exit', () => clearTimeout(guard));
 
           child = undefined;
         };
@@ -105,8 +117,6 @@ function toolServerPlugin() {
         });
 
         server.httpServer?.once('close', () => stop('SIGINT'));
-        process.once('SIGINT', () => stop('SIGINT'));
-        process.once('SIGTERM', () => stop('SIGINT'));
         process.once('beforeExit', () => stop('SIGINT'));
         process.once('exit', () => stop('SIGINT'));
       });

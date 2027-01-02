@@ -206,7 +206,7 @@ const server = async function () {
     };
   });
 
-  process.on('SIGINT', function () {
+  const shutdown = () => {
     wss.clients.forEach((client) => {
       client.logger.info('Sending disconnect to client');
       client.sendNotification('disconnect');
@@ -216,7 +216,10 @@ const server = async function () {
     logger.info('Exiting tool server');
 
     process.exit();
-  });
+  };
+
+  process.on('SIGINT', shutdown);
+  process.on('disconnect', shutdown);
 };
 
 (async () => await server())();
